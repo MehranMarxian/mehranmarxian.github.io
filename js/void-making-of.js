@@ -4,7 +4,7 @@
    this page (none of VOID's own code is used here):
 
      hero      a face remembered by a swarm, cycling through VOID's five
-               memory states with their published blend and strength values
+               memory states with the blend and strength values VOID itself uses
      emitter   a ring of fire with lifetimes, after Reeves' Genesis Effect
      boids     Reynolds' three rules, each one switchable
      life      particle life: three species and an editable 3x3 matrix
@@ -293,7 +293,7 @@
 
   /* ---------------------------------------------------------- the hero -- */
 
-  // VOID's five states with their published blend and memory strength.
+  // VOID's five states with the blend and memory strength the piece uses.
   // Durations are shortened for a page; transitions ease with smoothstep.
   var STATES = [
     { name: "RECONSTRUCT", blend: 0.05, strength: 8, decay: 0, chaos: 0.05, regain: 1.5, time: 7 },

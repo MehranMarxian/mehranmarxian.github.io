@@ -125,7 +125,7 @@
       .vm {
         --ink: #f1f0ec;
         --mute: #9a9c99;
-        --dim: rgba(241, 240, 236, 0.42);
+        --dim: rgba(241, 240, 236, 0.62);
         --hair: rgba(241, 240, 236, 0.14);
         --ember: #ff8a4c;
         --ice: #7fd1ff;
@@ -1433,7 +1433,7 @@
             <li><a href="#moving-memories">Moving memories</a></li>
             <li><a href="#in-your-hand">In your hand</a></li>
             <li><a href="#witness">Witness</a></li>
-            <li><a href="#timeline">Ten weeks, release by release</a></li>
+            <li><a href="#timeline">Release by release</a></li>
             <li><a href="#roadmap">What comes next</a></li>
             <li><a href="#try-it">Try it</a></li>
           </ol>
@@ -1903,7 +1903,7 @@
           </figure>
 
           <blockquote class="vm-quote vm-reveal">
-            <p>To think is to forget differences, to generalize, to abstract.</p>
+            <p>To think is to forget differences, generalize, make abstractions.</p>
             <cite>Jorge Luis Borges, <em>Funes the Memorious</em></cite>
           </blockquote>
 
@@ -2045,7 +2045,7 @@
             <h3><small>Density</small>Four thousand to fifty thousand, honestly.</h3>
             <p>
               The density menu runs 4k, 8k, 12k, 20k, 32k and 50k, and the GPU
-              engine holds 60 frames a second across all of it. One thing had to
+              engine holds 60 frames a second up to 32k and about 50 at 50k. One thing had to
               be fixed for that to be true: a particle feels the sum of every
               neighbour in reach, so at 50,000 a look tuned at 12,000 felt about
               four times its forces and collapsed into rows of beads. Above
@@ -2123,7 +2123,7 @@
               default. The CPU rebuilds the grid each step, because a counting
               sort is something WebGL2 can't do portably, and packs it into
               textures; the GPU evaluates every neighbour force and integrates.
-              It holds 60 frames a second from 4k to 50k with a single readback
+              It holds 60 frames a second up to 32k, and about 50 at 50k, with a single readback
               per frame, and the renderer samples the simulation's own textures,
               so no vertex data is uploaded per frame at all.
             </p>
@@ -2174,8 +2174,7 @@
               </g>
               <text x="0" y="420" font-size="10" class="m c">Eager JavaScript, gzipped</text>
               <rect x="0" y="430" width="440" height="10" class="h" />
-              <rect x="0" y="430" width="352" height="10" fill="rgba(241,240,236,0.18)" />
-              <path d="M440 426v18" class="he" />
+                            <path d="M440 426v18" class="he" />
               <text x="440" y="462" font-size="10" text-anchor="end" class="e c">budget 230 kB</text>
               <text x="0" y="462" font-size="10" class="m">the build fails above it</text>
             </svg>
@@ -2622,7 +2621,7 @@
             <span class="vm-num" aria-hidden="true">08</span>
             <div>
               <p class="vm-eyebrow">Timeline</p>
-              <h2 id="timeline-title">Ten weeks, release by release.</h2>
+              <h2 id="timeline-title">Eight weeks, release by release.</h2>
             </div>
           </div>
 
@@ -2770,7 +2769,7 @@
             <p>
               <strong>The figures on this page</strong> are small sketches
               written for this post, not VOID's code: the hero runs VOID's five
-              states with their published values on a few thousand particles in
+              states with the piece's own values on a few thousand particles in
               plain canvas.
             </p>
             <p>
