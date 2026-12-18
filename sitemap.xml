@@ -144,8 +144,22 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mehran-ahmadi.com/v4d-making-of.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/V4D/v4d-08-walker-echo-gold.webp</image:loc>
+      <image:title>A walker's path kept as a block of points, glowing gold at the leading edge, V4D by Mehran Ahmadi</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/V4D/making-of/v4d-preset-sculpt-walker.webp</image:loc>
+      <image:title>The SCULPT preset: time sheared into depth until a walk stands as a relief</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mehran-ahmadi.com/v4d-virtual-fourth-dimension.html</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
