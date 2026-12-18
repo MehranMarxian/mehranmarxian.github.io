@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first.
 
+- 2026-12-18 · Point the Window Drift links on `software.html` (the card and its structured data) at `mehran-ahmadi.com/Window-Drift/` instead of the `github.io` address that redirects to it.
 - 2026-12-18 · Pin the PR checks to Ubuntu 24.04: the pinned Playwright cannot install Chromium on the new ubuntu-latest (26.04).
 
 - 2026-11-11 · Add a preview of the V4D viewer v0.6.0 (Atelier) at `/v4d-next/`: noindex and linked from nowhere; the live `/v4d/` (still v0.1.0) is unchanged.
