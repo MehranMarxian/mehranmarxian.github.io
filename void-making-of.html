@@ -1,0 +1,2854 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Google tag (gtag.js) -->
+    <link rel="preconnect" href="https://www.googletagmanager.com" />
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-EMR5DBM0YL"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag("js", new Date());
+      gtag("config", "G-EMR5DBM0YL");
+    </script>
+    <script>document.documentElement.classList.add("vm-js");</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Making VOID: a particle system that remembers a face | Mehran Ahmadi</title>
+    <meta name="description" content="How VOID works: particle systems from first principles, particle life, five memory states and three browser engines (CPU, WebGL2, WebGPU), with no server." />
+    <link rel="canonical" href="https://mehran-ahmadi.com/void-making-of.html" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="author" content="Mehran Ahmadi" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Mehran Ahmadi" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://mehran-ahmadi.com/void-making-of.html" />
+    <meta property="og:title" content="Making VOID: a particle system that remembers a face" />
+    <meta property="og:description" content="Particle systems from first principles, particle life, memory states and three browser engines: how VOID / PARTICLE MEMORY works, with live figures." />
+    <meta property="og:image" content="https://mehran-ahmadi.com/Images/og/void-making-of-mehran-ahmadi.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A face made of thousands of warm points of light on black" />
+    <meta property="article:published_time" content="2026-12-18" />
+    <meta property="article:author" content="https://mehran-ahmadi.com/about.html" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Making VOID: a particle system that remembers a face" />
+    <meta name="twitter:description" content="Particle systems from first principles, particle life, memory states and three browser engines: how VOID / PARTICLE MEMORY works, with live figures." />
+    <meta name="twitter:image" content="https://mehran-ahmadi.com/Images/og/void-making-of-mehran-ahmadi.jpg" />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="preload" as="image" href="Images/VOID/making-of/void-hero-face-held-by-particles.webp" fetchpriority="high" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://mehran-ahmadi.com/#person",
+            "name": "Mehran Ahmadi",
+            "alternateName": "MEHRAN AHMADI",
+            "url": "https://mehran-ahmadi.com/",
+            "image": "https://mehran-ahmadi.com/Images/og/mehran-ahmadi-og.jpg",
+            "jobTitle": "Visual Artist and Photographer",
+            "sameAs": [
+              "https://www.instagram.com/mehranahmadiphotography/",
+              "https://www.facebook.com/Mehran.Photography/",
+              "https://www.linkedin.com/in/mehran-ahmadi-243aa256/",
+              "https://www.behance.net/mehran_ahmadi",
+              "https://soundcloud.com/mehranahmadi",
+              "https://github.com/MehranMarxian",
+              "https://www.youtube.com/@MEHRAN986"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://mehran-ahmadi.com/#website",
+            "url": "https://mehran-ahmadi.com/",
+            "name": "Mehran Ahmadi",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://mehran-ahmadi.com/#person" }
+          },
+          {
+            "@type": "TechArticle",
+            "@id": "https://mehran-ahmadi.com/void-making-of.html#article",
+            "headline": "Making VOID: a particle system that remembers a face",
+            "description": "How VOID works: particle systems from first principles, particle life, five memory states and three browser engines (CPU, WebGL2, WebGPU), with no server.",
+            "url": "https://mehran-ahmadi.com/void-making-of.html",
+            "mainEntityOfPage": "https://mehran-ahmadi.com/void-making-of.html",
+            "image": [
+              "https://mehran-ahmadi.com/Images/og/void-making-of-mehran-ahmadi.jpg",
+              "https://mehran-ahmadi.com/Images/VOID/making-of/void-memory-01-reconstruct-face-held.webp",
+              "https://mehran-ahmadi.com/Images/VOID/making-of/void-4d-walker-echo.webp"
+            ],
+            "datePublished": "2026-12-18",
+            "dateModified": "2026-12-18",
+            "inLanguage": "en",
+            "author": { "@id": "https://mehran-ahmadi.com/#person" },
+            "publisher": { "@id": "https://mehran-ahmadi.com/#person" },
+            "isPartOf": { "@id": "https://mehran-ahmadi.com/#website" },
+            "keywords": "particle system, particle life, WebGPU particles, WebGL2, generative art, boids, spatial grid, VOID",
+            "about": {
+              "@type": "VisualArtwork",
+              "@id": "https://mehran-ahmadi.com/void-making-of.html#void",
+              "name": "VOID / PARTICLE MEMORY",
+              "description": "A generative particle artwork: a photograph, 3D model or point cloud held by a crowd of living particles that remember, forget and rebuild it.",
+              "url": "https://mehran-ahmadi.com/Particle-Memory-VOID/",
+              "artform": "Generative digital art",
+              "dateCreated": "2026",
+              "creator": { "@id": "https://mehran-ahmadi.com/#person" },
+              "copyrightHolder": { "@id": "https://mehran-ahmadi.com/#person" }
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://mehran-ahmadi.com/" },
+              { "@type": "ListItem", "position": 2, "name": "Journal", "item": "https://mehran-ahmadi.com/blog.html" },
+              { "@type": "ListItem", "position": 3, "name": "Making VOID", "item": "https://mehran-ahmadi.com/void-making-of.html" }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link href="css/site.css" rel="stylesheet" />
+    <style>
+      /* ------------------------------------------------------------------
+         Making VOID. Page-scoped, prefixed .vm-. Black page, off-white ink,
+         hairlines; colour only from VOID's own palettes (ember, ice, bone).
+         ------------------------------------------------------------------ */
+      .vm {
+        --ink: #f1f0ec;
+        --mute: #9a9c99;
+        --dim: rgba(241, 240, 236, 0.42);
+        --hair: rgba(241, 240, 236, 0.14);
+        --ember: #ff8a4c;
+        --ice: #7fd1ff;
+        --bone: #e9debe;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        --col: min(680px, 100%);
+        --wide: min(1180px, 100%);
+      }
+
+      .vm.has-fixed-nav {
+        padding-top: 0;
+      }
+
+      .vm main {
+        text-align: left;
+        background: #000;
+        color: rgba(241, 240, 236, 0.76);
+      }
+
+      .vm main a {
+        color: var(--ink);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+        text-decoration-color: rgba(241, 240, 236, 0.4);
+      }
+
+      .vm main a:hover,
+      .vm main a:focus-visible {
+        text-decoration-color: var(--ink);
+      }
+
+      .vm :focus-visible {
+        outline: 1px solid var(--ink);
+        outline-offset: 3px;
+      }
+
+      /* ---------------------------------------------------------- hero -- */
+      .vm-hero {
+        position: relative;
+        display: grid;
+        align-items: end;
+        min-height: 100svh;
+        overflow: hidden;
+        background: #000;
+      }
+
+      .vm-hero__still,
+      .vm-hero canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .vm-hero__still {
+        object-fit: cover;
+        object-position: 64% center;
+        transition: opacity 1.2s var(--ease);
+      }
+
+      .vm-hero canvas {
+        opacity: 0;
+        transition: opacity 1.6s var(--ease);
+        touch-action: pan-y;
+      }
+
+      .vm-hero.is-live canvas {
+        opacity: 1;
+      }
+
+      .vm-hero.is-live .vm-hero__still {
+        opacity: 0;
+      }
+
+      .vm-hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0, rgba(0, 0, 0, 0) 18%),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.7) 0, rgba(0, 0, 0, 0) 52%);
+        pointer-events: none;
+      }
+
+      .vm-hero__content {
+        position: relative;
+        z-index: 2;
+        width: min(1380px, calc(100% - 48px));
+        margin: 0 auto;
+        padding-bottom: clamp(40px, 8vh, 110px);
+        pointer-events: none;
+      }
+
+      .vm-hero__content > * {
+        pointer-events: auto;
+      }
+
+      .vm-kicker,
+      .vm-eyebrow {
+        margin: 0 0 18px;
+        color: var(--dim);
+        font-size: 0.74rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .vm-hero h1 {
+        margin: 0 0 22px;
+        color: #fff;
+        font-size: clamp(3.4rem, 10vw, 9rem);
+        font-weight: 400;
+        line-height: 0.9;
+        letter-spacing: -0.01em;
+      }
+
+      .vm-hero__intro {
+        max-width: 520px;
+        margin: 0 0 26px;
+        color: rgba(241, 240, 236, 0.8);
+        font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+        line-height: 1.6;
+      }
+
+      .vm-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin: 0 0 30px;
+        padding: 0;
+        color: var(--dim);
+        font-size: 0.76rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        list-style: none;
+      }
+
+      .vm-hero__hud {
+        position: absolute;
+        right: clamp(16px, 3vw, 44px);
+        bottom: clamp(40px, 8vh, 110px);
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 12px;
+      }
+
+      .vm-state {
+        color: var(--ink);
+        font-size: 0.74rem;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+      }
+
+      .vm-state::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin-right: 10px;
+        border-radius: 50%;
+        background: var(--ember);
+        vertical-align: 1px;
+      }
+
+      .vm-hud-row {
+        display: flex;
+        gap: 8px;
+      }
+
+      /* -------------------------------------------------------- buttons -- */
+      .vm-btn,
+      .vm-play,
+      .vm-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 9px 18px;
+        border: 1px solid rgba(241, 240, 236, 0.5);
+        border-radius: 0;
+        color: var(--ink);
+        background: rgba(0, 0, 0, 0.35);
+        font: inherit;
+        font-size: 0.7rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+      }
+
+      .vm main a.vm-btn {
+        text-decoration: none;
+      }
+
+      .vm-btn--solid,
+      .vm-chip[aria-pressed="true"] {
+        color: #000 !important;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+
+      .vm-btn:hover,
+      .vm-btn:focus-visible,
+      .vm-play:hover,
+      .vm-play:focus-visible,
+      .vm-chip:hover,
+      .vm-chip:focus-visible {
+        color: #000 !important;
+        background: #fff;
+        border-color: #fff;
+      }
+
+      .vm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      /* ------------------------------------------------------- contents -- */
+      .vm-contents {
+        width: var(--wide);
+        margin: 0 auto;
+        padding: clamp(70px, 10vw, 140px) 24px 0;
+        box-sizing: border-box;
+      }
+
+      .vm-contents ol {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 0 40px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: toc;
+      }
+
+      .vm-contents li {
+        border-top: 1px solid var(--hair);
+        counter-increment: toc;
+      }
+
+      .vm-contents a {
+        display: flex;
+        gap: 16px;
+        padding: 13px 0;
+        color: rgba(241, 240, 236, 0.78) !important;
+        font-size: 0.95rem;
+        text-decoration: none !important;
+        transition: color 200ms ease;
+      }
+
+      .vm-contents a::before {
+        content: counter(toc, decimal-leading-zero);
+        color: var(--dim);
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        line-height: 1.9;
+      }
+
+      .vm-contents a:hover,
+      .vm-contents a:focus-visible {
+        color: #fff !important;
+      }
+
+      /* -------------------------------------------------------- sections -- */
+      .vm-section {
+        width: var(--wide);
+        margin: 0 auto;
+        padding: clamp(90px, 13vw, 190px) 24px 0;
+        box-sizing: border-box;
+      }
+
+      .vm-head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0 clamp(18px, 3vw, 40px);
+        align-items: end;
+        max-width: 980px;
+        margin-bottom: clamp(36px, 5vw, 64px);
+      }
+
+      .vm-num {
+        color: transparent;
+        font-size: clamp(4.2rem, 11vw, 9.5rem);
+        line-height: 0.78;
+        -webkit-text-stroke: 1px rgba(241, 240, 236, 0.28);
+      }
+
+      .vm-head h2 {
+        margin: 0;
+        color: #fff;
+        font-size: clamp(2rem, 4.6vw, 4rem);
+        font-weight: 400;
+        line-height: 1.04;
+      }
+
+      .vm-head .vm-eyebrow {
+        margin-bottom: 14px;
+      }
+
+      .vm-prose {
+        max-width: var(--col);
+        font-size: clamp(1.02rem, 1.2vw, 1.12rem);
+        line-height: 1.82;
+      }
+
+      .vm-prose p {
+        margin: 0 0 1.3em;
+      }
+
+      .vm-prose strong {
+        color: var(--ink);
+        font-weight: 400;
+      }
+
+      .vm-prose em {
+        color: var(--ink);
+      }
+
+      .vm-prose h3,
+      .vm-h3 {
+        margin: 2.6em 0 0.8em;
+        color: #fff;
+        font-size: clamp(1.25rem, 1.9vw, 1.6rem);
+        font-weight: 400;
+        line-height: 1.25;
+      }
+
+      .vm-prose h3 small,
+      .vm-h3 small {
+        display: block;
+        margin-bottom: 10px;
+        color: var(--dim);
+        font-size: 0.7rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .vm-lede {
+        color: var(--ink);
+        font-size: clamp(1.2rem, 1.9vw, 1.5rem);
+        line-height: 1.6;
+      }
+
+      .vm-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: clamp(32px, 6vw, 96px);
+        align-items: center;
+        margin: clamp(56px, 7vw, 100px) 0;
+      }
+
+      .vm-split--flip > :first-child {
+        order: 2;
+      }
+
+      /* --------------------------------------------------------- figures -- */
+      .vm-figure {
+        margin: clamp(48px, 6vw, 88px) 0;
+      }
+
+      .vm-figure img,
+      .vm-figure video,
+      .vm-figure svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #000;
+      }
+
+      .vm-figure figcaption,
+      .vm-cap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-top: 14px;
+        color: var(--mute);
+        font-size: 0.84rem;
+        line-height: 1.55;
+      }
+
+      .vm-figure figcaption b,
+      .vm-cap b {
+        color: var(--dim);
+        font-size: 0.68rem;
+        font-weight: 400;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        line-height: 2;
+      }
+
+      .vm-figure--diagram {
+        max-width: 620px;
+      }
+
+      .vm-figure--center {
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .vm-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(8px, 1.4vw, 20px);
+      }
+
+      .vm-row--2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .vm-row figure {
+        margin: 0;
+      }
+
+      .vm-row figcaption {
+        margin-top: 10px;
+        color: var(--dim);
+        font-size: 0.68rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      /* live canvases */
+      .vm-live {
+        position: relative;
+        margin: clamp(48px, 6vw, 88px) 0;
+      }
+
+      .vm-live canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 1px solid var(--hair);
+        background: #000;
+        touch-action: pan-y;
+      }
+
+      .vm-live--tall canvas {
+        aspect-ratio: 16 / 10;
+      }
+
+      .vm-live__bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
+      }
+
+      .vm-live__bar p {
+        margin: 0;
+        color: var(--mute);
+        font-size: 0.84rem;
+        line-height: 1.55;
+      }
+
+      .vm-live__bar b {
+        margin-right: 12px;
+        color: var(--dim);
+        font-size: 0.68rem;
+        font-weight: 400;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .vm-tag {
+        position: absolute;
+        top: 14px;
+        left: 16px;
+        color: var(--dim);
+        font-size: 0.66rem;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+
+      .vm-tag::before {
+        content: "";
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: var(--ember);
+        vertical-align: 1px;
+        animation: vm-pulse 2.4s ease-in-out infinite;
+      }
+
+      .is-paused .vm-tag::before {
+        animation: none;
+        background: var(--mute);
+      }
+
+      @keyframes vm-pulse {
+        50% { opacity: 0.25; }
+      }
+
+      .vm-readout {
+        color: var(--ink) !important;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* the particle-life matrix */
+      .vm-life {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: clamp(20px, 3vw, 40px);
+        align-items: start;
+        margin: clamp(48px, 6vw, 88px) 0;
+      }
+
+      .vm-life .vm-live {
+        margin: 0;
+      }
+
+      .vm-matrix {
+        display: grid;
+        grid-template-columns: 34px repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        margin: 0 0 18px;
+      }
+
+      .vm-matrix span {
+        display: grid;
+        place-items: center;
+        min-height: 26px;
+        color: var(--dim);
+        font-size: 0.64rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .vm-dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+      }
+
+      .vm-dot--0 { background: var(--ember); }
+      .vm-dot--1 { background: var(--ice); }
+      .vm-dot--2 { background: var(--bone); }
+
+      .vm-cell {
+        --a: 0;
+        min-height: 52px;
+        border: 1px solid var(--hair);
+        color: var(--ink);
+        background: transparent;
+        font: inherit;
+        font-size: 0.95rem;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: background 200ms ease, border-color 200ms ease;
+      }
+
+      .vm-cell[data-sign="+"] {
+        background: rgba(255, 138, 76, calc(var(--a) * 0.34));
+      }
+
+      .vm-cell[data-sign="-"] {
+        background: rgba(127, 209, 255, calc(var(--a) * 0.26));
+      }
+
+      .vm-cell:hover {
+        border-color: rgba(241, 240, 236, 0.6);
+      }
+
+      .vm-legend {
+        margin: 0 0 18px;
+        color: var(--mute);
+        font-size: 0.8rem;
+        line-height: 1.6;
+      }
+
+      .vm-legend i {
+        display: inline-block;
+        width: 22px;
+        height: 8px;
+        margin-right: 6px;
+        vertical-align: 1px;
+      }
+
+      /* sampling figure */
+      .vm-sample {
+        display: grid;
+        grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.2fr);
+        gap: clamp(14px, 2.4vw, 32px);
+        align-items: center;
+        margin: clamp(48px, 6vw, 88px) 0;
+      }
+
+      .vm-sample img {
+        width: 100%;
+        height: auto;
+        filter: grayscale(1) brightness(0.8);
+      }
+
+      .vm-sample canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        background: #000;
+      }
+
+      .vm-sample__arrow {
+        color: var(--dim);
+        font-size: 0.66rem;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        text-align: center;
+      }
+
+      .vm-sample__arrow::after {
+        content: "";
+        display: block;
+        width: 1px;
+        height: 60px;
+        margin: 12px auto 0;
+        background: var(--hair);
+      }
+
+      .vm-sample__controls {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 22px;
+      }
+
+      .vm-sample__controls label {
+        display: flex;
+        flex: 1 1 260px;
+        align-items: center;
+        gap: 14px;
+        color: var(--dim);
+        font-size: 0.68rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .vm-sample input[type="range"] {
+        flex: 1;
+        accent-color: var(--ink);
+      }
+
+      /* ---------------------------------------------------------- svgs -- */
+      .vm-svg text {
+        fill: var(--ink);
+        font-family: inherit;
+      }
+
+      .vm-svg .m {
+        fill: var(--mute);
+      }
+
+      .vm-svg .d {
+        fill: rgba(241, 240, 236, 0.5);
+      }
+
+      .vm-svg .e {
+        fill: var(--ember);
+      }
+
+      .vm-svg .c {
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .vm-svg .h {
+        fill: none;
+        stroke: rgba(241, 240, 236, 0.32);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+
+      .vm-svg .hs {
+        fill: none;
+        stroke: rgba(241, 240, 236, 0.7);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+
+      .vm-svg .he {
+        fill: none;
+        stroke: var(--ember);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+
+      .vm-svg .dash {
+        stroke-dasharray: 3 4;
+      }
+
+      .vm-svg .fill {
+        fill: rgba(241, 240, 236, 0.05);
+      }
+
+      /* --------------------------------------------------- spec tables -- */
+      .vm-table-wrap {
+        max-width: 100%;
+        margin: clamp(36px, 5vw, 64px) 0;
+        overflow-x: auto;
+      }
+
+      .vm-spec {
+        width: 100%;
+        min-width: 520px;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .vm-spec caption {
+        margin-bottom: 14px;
+        color: var(--dim);
+        font-size: 0.68rem;
+        letter-spacing: 0.22em;
+        text-align: left;
+        text-transform: uppercase;
+      }
+
+      .vm-spec th,
+      .vm-spec td {
+        padding: 13px 14px 13px 0;
+        border-top: 1px solid var(--hair);
+        text-align: left;
+        vertical-align: top;
+        font-size: 0.92rem;
+        line-height: 1.5;
+      }
+
+      .vm-spec th {
+        color: var(--dim);
+        font-size: 0.66rem;
+        font-weight: 400;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+
+      .vm-spec td:first-child {
+        color: var(--ink);
+        letter-spacing: 0.12em;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      /* pseudo-code */
+      .vm-code {
+        margin: 2em 0;
+        padding: 18px 0 18px 22px;
+        overflow-x: auto;
+        border-left: 1px solid var(--ember);
+        color: rgba(241, 240, 236, 0.82);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.84rem;
+        line-height: 1.75;
+        white-space: pre;
+      }
+
+      .vm-code i {
+        color: var(--mute);
+        font-style: normal;
+      }
+
+      /* quotes */
+      .vm-quote {
+        max-width: 820px;
+        margin: clamp(70px, 10vw, 140px) auto;
+        text-align: center;
+      }
+
+      .vm-quote p {
+        margin: 0 0 22px;
+        color: var(--ink);
+        font-size: clamp(1.4rem, 2.8vw, 2.3rem);
+        line-height: 1.35;
+      }
+
+      .vm-quote p::before {
+        content: "";
+        display: block;
+        width: 1px;
+        height: 56px;
+        margin: 0 auto 30px;
+        background: linear-gradient(var(--ember), transparent);
+      }
+
+      .vm-quote cite {
+        color: var(--dim);
+        font-size: 0.7rem;
+        font-style: normal;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      /* interludes */
+      .vm-interlude {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 78svh;
+        margin-top: clamp(90px, 13vw, 190px);
+        padding: 80px 24px;
+        overflow: hidden;
+        border-top: 1px solid rgba(241, 240, 236, 0.06);
+        border-bottom: 1px solid rgba(241, 240, 236, 0.06);
+        text-align: center;
+        background:
+          radial-gradient(ellipse at 50% 55%, rgba(241, 240, 236, 0.035), rgba(0, 0, 0, 0) 60%),
+          #000;
+      }
+
+      .vm-interlude::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle, rgba(241, 240, 236, 0.5) 0 0.6px, transparent 1px),
+          radial-gradient(circle, rgba(241, 240, 236, 0.3) 0 0.5px, transparent 1px);
+        background-size: 97px 113px, 61px 71px;
+        background-position: 13px 29px, 41px 7px;
+        opacity: 0.35;
+        -webkit-mask-image: radial-gradient(ellipse at center, transparent 22%, #000 75%);
+        mask-image: radial-gradient(ellipse at center, transparent 22%, #000 75%);
+        pointer-events: none;
+      }
+
+      .vm-interlude blockquote {
+        position: relative;
+        max-width: 860px;
+        margin: 0;
+      }
+
+      .vm-interlude p {
+        margin: 0;
+        color: #fff;
+        font-size: clamp(1.55rem, 3.6vw, 3rem);
+        line-height: 1.32;
+      }
+
+      .vm-interlude p + p {
+        margin-top: 0.5em;
+        color: rgba(241, 240, 236, 0.62);
+      }
+
+      .vm-interlude span {
+        display: block;
+        margin-bottom: 34px;
+        color: var(--dim);
+        font-size: 0.7rem;
+        letter-spacing: 0.4em;
+      }
+
+      /* lineage strip */
+      .vm-lineage {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        margin: clamp(48px, 6vw, 80px) 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--hair);
+      }
+
+      .vm-lineage li {
+        position: relative;
+        padding: 22px 16px 0 0;
+        color: var(--mute);
+        font-size: 0.84rem;
+        line-height: 1.5;
+      }
+
+      .vm-lineage li::before {
+        content: "";
+        position: absolute;
+        top: -4px;
+        left: 0;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ink);
+      }
+
+      .vm-lineage li:last-child::before {
+        background: var(--ember);
+      }
+
+      .vm-lineage b {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--ink);
+        font-size: 1.5rem;
+        font-weight: 400;
+      }
+
+      /* timeline */
+      .vm-timeline {
+        position: relative;
+        max-width: 980px;
+        margin: clamp(48px, 6vw, 80px) 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .vm-timeline::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        bottom: 8px;
+        left: 128px;
+        width: 1px;
+        background: var(--hair);
+      }
+
+      .vm-timeline li {
+        position: relative;
+        display: grid;
+        grid-template-columns: 128px minmax(0, 1fr) 150px;
+        gap: 0 34px;
+        padding: 0 0 38px;
+      }
+
+      .vm-timeline li::before {
+        content: "";
+        position: absolute;
+        top: 7px;
+        left: 125px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #000;
+        box-shadow: 0 0 0 1px rgba(241, 240, 236, 0.6);
+      }
+
+      .vm-timeline li.is-named::before {
+        background: var(--ember);
+        box-shadow: none;
+      }
+
+      .vm-timeline time {
+        padding-right: 22px;
+        color: var(--dim);
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-align: right;
+        text-transform: uppercase;
+        line-height: 1.9;
+      }
+
+      .vm-timeline h3 {
+        margin: 0 0 6px;
+        color: var(--ink);
+        font-size: 1.05rem;
+        font-weight: 400;
+      }
+
+      .vm-timeline h3 span {
+        margin-left: 10px;
+        color: var(--ember);
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .vm-timeline p {
+        margin: 0;
+        color: var(--mute);
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      .vm-timeline img {
+        width: 150px;
+        height: auto;
+        border: 1px solid var(--hair);
+      }
+
+      /* roadmap */
+      .vm-roadmap {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 0 40px;
+        margin: clamp(40px, 5vw, 64px) 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .vm-roadmap li {
+        padding: 22px 0 26px;
+        border-top: 1px solid var(--hair);
+      }
+
+      .vm-roadmap b {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--ink);
+        font-size: 1.02rem;
+        font-weight: 400;
+      }
+
+      .vm-roadmap small {
+        display: block;
+        margin-bottom: 12px;
+        color: var(--dim);
+        font-size: 0.64rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .vm-roadmap p {
+        margin: 0;
+        color: var(--mute);
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      /* the live piece */
+      .vm-embed {
+        position: relative;
+        margin: clamp(48px, 6vw, 80px) 0 0;
+        aspect-ratio: 16 / 9;
+        border: 1px solid var(--hair);
+        background: #000;
+        overflow: hidden;
+      }
+
+      .vm-embed img,
+      .vm-embed iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        object-fit: cover;
+      }
+
+      .vm-notes {
+        max-width: 760px;
+        margin: clamp(80px, 10vw, 140px) 0 0;
+        padding-top: 28px;
+        border-top: 1px solid var(--hair);
+        color: var(--mute);
+        font-size: 0.92rem;
+        line-height: 1.75;
+      }
+
+      .vm-notes p {
+        margin: 0 0 1em;
+      }
+
+      .vm-notes strong {
+        color: var(--ink);
+        font-weight: 400;
+      }
+
+      .vm-end {
+        padding-bottom: clamp(90px, 12vw, 170px);
+      }
+
+      .vm-phone {
+        max-width: 300px;
+        margin: 0 auto;
+      }
+
+      /* reveal: the site's 750 ms fade-up, only with JS and full motion */
+      .vm-js .vm-reveal {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 750ms var(--ease), transform 750ms var(--ease);
+      }
+
+      .vm-js .vm-reveal.is-in {
+        opacity: 1;
+        transform: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .vm-js .vm-reveal {
+          opacity: 1;
+          transform: none;
+          transition: none;
+        }
+
+        .vm-tag::before {
+          animation: none;
+        }
+
+        .vm-hero__still,
+        .vm-hero canvas {
+          transition: none;
+        }
+      }
+
+      /* ------------------------------------------------------- narrow -- */
+      @media (max-width: 899.98px) {
+        .vm-split,
+        .vm-life {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .vm-split--flip > :first-child {
+          order: 0;
+        }
+
+        .vm-lineage {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 26px 0;
+          border-top: 0;
+        }
+
+        .vm-lineage li {
+          border-top: 1px solid var(--hair);
+        }
+
+        .vm-timeline li {
+          grid-template-columns: 96px minmax(0, 1fr);
+        }
+
+        .vm-timeline::before {
+          left: 96px;
+        }
+
+        .vm-timeline li::before {
+          left: 93px;
+        }
+
+        .vm-timeline li > img {
+          grid-column: 2;
+          margin-top: 14px;
+        }
+      }
+
+      @media (max-width: 599.98px) {
+        .vm-hero {
+          min-height: 92svh;
+        }
+
+        .vm-hero::after {
+          background:
+            linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0, rgba(0, 0, 0, 0) 16%),
+            linear-gradient(0deg, rgba(0, 0, 0, 0.92) 0, rgba(0, 0, 0, 0) 58%);
+        }
+
+        .vm-hero__still {
+          object-position: 70% 30%;
+        }
+
+        .vm-hero__content {
+          width: calc(100% - 36px);
+          padding-bottom: 120px;
+        }
+
+        .vm-hero__hud {
+          left: 18px;
+          right: 18px;
+          bottom: 28px;
+          flex-direction: row;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .vm-section,
+        .vm-contents {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+
+        .vm-head {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .vm-num {
+          margin-bottom: 18px;
+          font-size: 4rem;
+        }
+
+        .vm-row {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+
+        .vm-row figcaption {
+          font-size: 0.58rem;
+          letter-spacing: 0.14em;
+        }
+
+        .vm-live canvas,
+        .vm-live--tall canvas {
+          aspect-ratio: 4 / 5;
+        }
+
+        .vm-sample {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+
+        .vm-sample__arrow {
+          display: none;
+        }
+
+        .vm-timeline li {
+          grid-template-columns: minmax(0, 1fr);
+          padding-left: 22px;
+        }
+
+        .vm-timeline::before {
+          left: 3px;
+        }
+
+        .vm-timeline li::before {
+          left: 0;
+        }
+
+        .vm-timeline time {
+          padding: 0;
+          text-align: left;
+        }
+
+        .vm-timeline li > img {
+          grid-column: 1;
+        }
+
+        .vm-embed {
+          aspect-ratio: 4 / 5;
+        }
+      }
+    </style>
+  </head>
+  <body class="has-fixed-nav vm nav-over-hero">
+    <nav class="navbar fixed-top navbar-expand-lg navbar-light site-nav">
+      <a class="navbar-brand" href="/">Mehran Ahmadi</a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-toggle="collapse"
+        data-target="#siteNavigation"
+        aria-controls="siteNavigation"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="siteNavigation">
+        <ul class="navbar-nav mr-auto">
+          <li class="nav-item"><a class="nav-link" href="photography.html">Photography</a></li>
+          <li class="nav-item"><a class="nav-link" href="generative-art.html">Generative Art</a></li>
+          <li class="nav-item"><a class="nav-link" href="software.html">Software</a></li>
+          <li class="nav-item active"><a class="nav-link" href="blog.html">Journal <span class="sr-only">(current)</span></a></li>
+          <li class="nav-item"><a class="nav-link" href="about.html">About</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main>
+      <article>
+        <!-- 00 / Hero: a live swarm remembers a face; the still is the VOID capture it stands in for -->
+        <header class="vm-hero" data-vm="hero" data-source="Images/VOID/making-of/void-portrait-memory-source.webp">
+          <img
+            class="vm-hero__still"
+            src="Images/VOID/making-of/void-hero-face-held-by-particles.webp"
+            alt="A face held by thousands of warm points of light on black, captured from VOID"
+            width="1600"
+            height="900"
+            fetchpriority="high"
+          />
+          <canvas role="img" aria-label="A live swarm of particles remembering a face, letting it go and finding it again"></canvas>
+          <div class="vm-hero__content">
+            <p class="vm-kicker">Journal / Making of / VOID / Particle Memory</p>
+            <h1>Making VOID</h1>
+            <p class="vm-hero__intro">
+              A photograph held by a crowd of living particles. How it works,
+              from the first particle to the last shader, with the figures
+              running live on this page.
+            </p>
+            <ul class="vm-meta">
+              <li><time datetime="2026-12-18">18 December 2026</time></li>
+              <li>24 min read</li>
+              <li>Mehran Ahmadi</li>
+            </ul>
+            <div class="vm-actions">
+              <a class="vm-btn vm-btn--solid" href="#contents">Begin</a>
+              <a class="vm-btn" href="https://mehran-ahmadi.com/Particle-Memory-VOID/">Enter the piece</a>
+            </div>
+          </div>
+          <div class="vm-hero__hud">
+            <span class="vm-state" data-vm-state>RECONSTRUCT</span>
+            <div class="vm-hud-row">
+              <button class="vm-btn" type="button" data-vm-go="void">Let go</button>
+              <button class="vm-btn" type="button" data-vm-go="remember">Remember</button>
+              <button class="vm-play" type="button" aria-pressed="false">Pause</button>
+            </div>
+          </div>
+        </header>
+
+        <nav class="vm-contents" id="contents" aria-label="Contents">
+          <p class="vm-eyebrow">Contents</p>
+          <ol>
+            <li><a href="#one-screen">A face is a crowd</a></li>
+            <li><a href="#first-principles">Particle systems, from first principles</a></li>
+            <li><a href="#remembering">How VOID remembers</a></li>
+            <li><a href="#under-the-hood">Under the hood</a></li>
+            <li><a href="#moving-memories">Moving memories</a></li>
+            <li><a href="#in-your-hand">In your hand</a></li>
+            <li><a href="#witness">Witness</a></li>
+            <li><a href="#timeline">Ten weeks, release by release</a></li>
+            <li><a href="#roadmap">What comes next</a></li>
+            <li><a href="#try-it">Try it</a></li>
+          </ol>
+        </nav>
+
+        <!-- 01 -->
+        <section class="vm-section" id="one-screen" aria-labelledby="one-screen-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">01</span>
+            <div>
+              <p class="vm-eyebrow">What it is</p>
+              <h2 id="one-screen-title">A face is a crowd.</h2>
+            </div>
+          </div>
+          <div class="vm-split">
+            <div class="vm-prose vm-reveal">
+              <p class="vm-lede">
+                Give VOID a photograph, a 3D model or a point cloud, and it becomes
+                a living memory: thousands of particles that try to rebuild it
+                while behaving like an organism of their own.
+              </p>
+              <p>
+                Nothing in it is a video. The swarm converges on the picture,
+                lives with it, drifts away from it, forgets it almost completely,
+                and then finds its way back. Every source, every state and every
+                parameter can be steered while it runs.
+              </p>
+              <p>The piece lives between three forces:</p>
+              <p>
+                <strong>MEMORY</strong>, the shape the particles are trying to
+                remember. <strong>LIFE</strong>, an ecosystem of species that
+                attract and repel each other. <strong>VOID</strong>, the pull
+                toward dissolution.
+              </p>
+              <p>
+                Every memory is held by a crowd of small, living things that do
+                not know what they are holding. VOID is my attempt to make that
+                visible. It is about what it takes to keep something, a face, a
+                place, a person, and what is left when you stop.
+              </p>
+            </div>
+            <figure class="vm-figure vm-reveal" style="margin: 0">
+              <video
+                class="vm-loop"
+                muted
+                loop
+                playsinline
+                preload="none"
+                width="720"
+                height="720"
+                poster="Images/VOID/making-of/void-memory-remember-loop-poster.webp"
+                aria-label="Captured from VOID: a cloud of points gathers into a face"
+              >
+                <source src="Images/VOID/making-of/void-memory-remember-loop.mp4" type="video/mp4" />
+              </video>
+              <figcaption><b>Captured</b> REMEMBER, filmed with VOID's own FILM button at 20,000 particles.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <div class="vm-interlude" role="note" aria-label="Interlude">
+          <blockquote class="vm-reveal">
+            <span aria-hidden="true">I</span>
+            <p>I never held your face.</p>
+            <p>I held a crowd that agreed, for a while, to stand where your face had been.</p>
+          </blockquote>
+        </div>
+
+        <!-- 02 -->
+        <section class="vm-section" id="first-principles" aria-labelledby="first-principles-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">02</span>
+            <div>
+              <p class="vm-eyebrow">First principles</p>
+              <h2 id="first-principles-title">What a particle system is.</h2>
+            </div>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <p class="vm-lede">
+              A particle is almost nothing: a position, a velocity, and a few
+              numbers that say what kind of thing it is. The art is in what you
+              do to a great many of them, sixty times a second.
+            </p>
+            <p>
+              You do not draw a particle system. You write the rules one particle
+              follows, and then let tens of thousands of them follow those rules
+              at once. Whatever shape appears was not drawn by anyone. That is
+              the whole appeal, and it is older than most of the software we use.
+            </p>
+          </div>
+
+          <ol class="vm-lineage vm-reveal" aria-label="Lineage">
+            <li><b>1982</b>William Reeves, the <em>Genesis Effect</em>, which gave us the words "particle system"</li>
+            <li><b>1987</b>Craig Reynolds, boids: a flock from three local rules</li>
+            <li><b>1988</b>Karl Sims, <em>Particle Dreams</em></li>
+            <li><b>2016</b>Jeffrey Ventrella, <em>Clusters</em>: species and a matrix</li>
+            <li><b>2020s</b>The particle-life simulations, open and everywhere</li>
+            <li><b>2026</b>VOID: a particle life asked to remember</li>
+          </ol>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>The record</small>A particle is a row of numbers.</h3>
+            <p>
+              In VOID each particle is four groups of four numbers: where it is,
+              how it is moving (with how much it still remembers folded into the
+              same group), a little inner state, and where it is trying to go.
+              Sixteen floats, 64 bytes. Fifty thousand of them fit in 3.2 MB.
+            </p>
+          </div>
+
+          <figure class="vm-figure vm-figure--diagram vm-reveal">
+            <svg class="vm-svg" viewBox="-6 0 452 318" role="img" aria-labelledby="svg-record-t svg-record-d">
+              <title id="svg-record-t">One particle, 64 bytes</title>
+              <desc id="svg-record-d">Four rows of sixteen bytes each. Position: x, y, z and an unused slot. Velocity: x, y, z and memory. State: phase, frequency, stress and asleep. Target: x, y, z and species.</desc>
+              <text x="0" y="16" font-size="11" class="c d">One particle</text>
+              <text x="440" y="16" font-size="11" class="c d" text-anchor="end">16 floats · 64 bytes</text>
+              <g font-size="13">
+                <text x="0" y="62" class="c m" font-size="10">Position</text>
+                <rect x="96" y="40" width="344" height="36" class="h" />
+                <path d="M182 40v36M268 40v36M354 40v36" class="h" />
+                <text x="139" y="63" text-anchor="middle">x</text>
+                <text x="225" y="63" text-anchor="middle">y</text>
+                <text x="311" y="63" text-anchor="middle">z</text>
+                <text x="397" y="63" text-anchor="middle" class="m">·</text>
+
+                <text x="0" y="118" class="c m" font-size="10">Velocity</text>
+                <rect x="96" y="96" width="344" height="36" class="h" />
+                <path d="M182 96v36M268 96v36M354 96v36" class="h" />
+                <rect x="354" y="96" width="86" height="36" class="he fill" />
+                <text x="139" y="119" text-anchor="middle">x</text>
+                <text x="225" y="119" text-anchor="middle">y</text>
+                <text x="311" y="119" text-anchor="middle">z</text>
+                <text x="397" y="119" text-anchor="middle" class="e">memory</text>
+
+                <text x="0" y="174" class="c m" font-size="10">State</text>
+                <rect x="96" y="152" width="344" height="36" class="h" />
+                <path d="M182 152v36M268 152v36M354 152v36" class="h" />
+                <text x="139" y="175" text-anchor="middle">phase</text>
+                <text x="225" y="175" text-anchor="middle">ω</text>
+                <text x="311" y="175" text-anchor="middle">stress</text>
+                <text x="397" y="175" text-anchor="middle">asleep</text>
+
+                <text x="0" y="230" class="c m" font-size="10">Target</text>
+                <rect x="96" y="208" width="344" height="36" class="h" />
+                <path d="M182 208v36M268 208v36M354 208v36" class="h" />
+                <rect x="354" y="208" width="86" height="36" class="he fill" />
+                <text x="139" y="231" text-anchor="middle">x</text>
+                <text x="225" y="231" text-anchor="middle">y</text>
+                <text x="311" y="231" text-anchor="middle">z</text>
+                <text x="397" y="231" text-anchor="middle" class="e">species</text>
+              </g>
+              <path d="M96 262h344" class="h" />
+              <g font-size="10" class="m">
+                <text x="96" y="278">0</text>
+                <text x="182" y="278" text-anchor="middle">4</text>
+                <text x="268" y="278" text-anchor="middle">8</text>
+                <text x="354" y="278" text-anchor="middle">12</text>
+                <text x="440" y="278" text-anchor="end">16 bytes / row</text>
+              </g>
+              <text x="0" y="306" font-size="11" class="m">× 50,000 = 3.2 MB  ·  × 1,000,000 = 64 MB</text>
+            </svg>
+            <figcaption><b>Fig. 1</b> The record each engine keeps per particle. The inner state rides two buffers, one read and one written, so a step never reads what it is writing.</figcaption>
+          </figure>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>The loop</small>Forces, then integrate, then draw.</h3>
+            <p>
+              Every frame does the same four things. Find who is near each
+              particle. Add up everything that pushes and pulls on it. Turn that
+              sum into a change of velocity, and the velocity into a change of
+              position. Then light the frame. Do it again in a sixtieth of a
+              second.
+            </p>
+          </div>
+
+          <div class="vm-split vm-split--flip">
+            <figure class="vm-figure vm-figure--diagram vm-reveal" style="margin: 0">
+              <svg class="vm-svg" viewBox="-56 0 532 380" role="img" aria-labelledby="svg-loop-t svg-loop-d">
+                <title id="svg-loop-t">The particle loop</title>
+                <desc id="svg-loop-d">A cycle of four steps around a circle: find neighbours, sum forces, integrate, draw. In the middle: one sixtieth of a second, every particle, every frame.</desc>
+                <circle cx="210" cy="190" r="128" class="h" />
+                <path d="M262 74 a128 128 0 0 1 64 64" class="he" />
+                <path d="M320 248 l6 -10 l4 11" class="he" />
+                <circle cx="210" cy="62" r="5" fill="#f1f0ec" />
+                <circle cx="338" cy="190" r="5" fill="#f1f0ec" />
+                <circle cx="210" cy="318" r="5" fill="#f1f0ec" />
+                <circle cx="82" cy="190" r="5" fill="#f1f0ec" />
+                <g font-size="12" text-anchor="middle">
+                  <text x="210" y="32" class="c">1 Neighbours</text>
+                  <text x="210" y="48" class="m" font-size="11">who is near?</text>
+                  <text x="350" y="186" class="c" text-anchor="start">2 Forces</text>
+                  <text x="350" y="202" class="m" font-size="11" text-anchor="start">memory, life, void</text>
+                  <text x="210" y="344" class="c">3 Integrate</text>
+                  <text x="210" y="360" class="m" font-size="11">v += a·dt, p += v·dt</text>
+                  <text x="70" y="186" class="c" text-anchor="end">4 Draw</text>
+                  <text x="70" y="202" class="m" font-size="11" text-anchor="end">light the frame</text>
+                  <text x="210" y="190" font-size="34">1/60 s</text>
+                  <text x="210" y="214" class="m c" font-size="10">every particle</text>
+                  <text x="210" y="229" class="m c" font-size="10">every frame</text>
+                </g>
+              </svg>
+              <figcaption><b>Fig. 2</b> The loop.</figcaption>
+            </figure>
+            <div class="vm-prose vm-reveal">
+              <pre class="vm-code">every frame:
+  for each particle p:
+    near  = neighbours(p)       <i>// the grid, below</i>
+    force = memory(p)           <i>// spring to its target</i>
+          + life(p, near)       <i>// species and the matrix</i>
+          + drift(p)            <i>// the void</i>
+    p.velocity += force * dt
+    p.velocity *= friction
+  for each particle p:
+    p.position += p.velocity * dt
+  draw(all particles)</pre>
+              <p>
+                That is the whole engine, in outline. Everything else in this
+                post is a better answer to one of those four lines.
+              </p>
+            </div>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>Emitters and lifetimes</small>A ring of fire, 1982.</h3>
+            <p>
+              Reeves made the <em>Genesis Effect</em> for <em>Star Trek II</em>: a
+              wall of fire spreading across a dead planet. He described it as
+              particles born from emitters, each with a lifetime, a colour that
+              changes as it ages, and a velocity that carries it away until it
+              dies. Below is the idea in a few dozen lines: emitters ride an
+              expanding ring, every spark is born white, cools to amber and red,
+              and goes out.
+            </p>
+          </div>
+
+          <figure class="vm-live vm-reveal" data-vm="emitter">
+            <span class="vm-tag" aria-hidden="true">Live</span>
+            <canvas role="img" aria-label="Live: sparks born on an expanding ring, rising and cooling from white to red before they die"></canvas>
+            <div class="vm-live__bar">
+              <p><b>Fig. 3</b> Emitters and lifetimes, after Reeves. VOID's own GENESIS is a tribute to it.</p>
+              <button class="vm-play" type="button" aria-pressed="false">Pause</button>
+            </div>
+          </figure>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>Local rules</small>Nobody leads a flock.</h3>
+            <p>
+              Five years later Reynolds asked a different question: what if each
+              particle could see its neighbours? His boids follow three rules.
+              <strong>Separation</strong>: don't crowd the ones beside you.
+              <strong>Alignment</strong>: fly the way they fly.
+              <strong>Cohesion</strong>: drift toward the middle of the ones you
+              can see. No bird knows the shape of the flock, and the flock still
+              turns as one. Switch the rules off one by one and watch what each
+              was holding.
+            </p>
+          </div>
+
+          <figure class="vm-live vm-reveal" data-vm="boids">
+            <span class="vm-tag" aria-hidden="true">Live</span>
+            <canvas role="img" aria-label="Live: a flock of short strokes steering by separation, alignment and cohesion"></canvas>
+            <div class="vm-live__bar">
+              <div class="vm-actions" role="group" aria-label="Boids rules">
+                <button class="vm-chip" type="button" data-vm-rule="separation" aria-pressed="true">Separation</button>
+                <button class="vm-chip" type="button" data-vm-rule="alignment" aria-pressed="true">Alignment</button>
+                <button class="vm-chip" type="button" data-vm-rule="cohesion" aria-pressed="true">Cohesion</button>
+              </div>
+              <button class="vm-play" type="button" aria-pressed="false">Pause</button>
+            </div>
+            <p class="vm-cap"><b>Fig. 4</b> Reynolds' three rules. Alignment alone with a cruising speed is the Vicsek model, which is how VOID's Murmuration flies.</p>
+          </figure>
+
+          <blockquote class="vm-quote vm-reveal">
+            <p>Nothing can be made from nothing.</p>
+            <cite>Lucretius, <em>De rerum natura</em></cite>
+          </blockquote>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>Particle life</small>Species, and a matrix of feelings.</h3>
+            <p>
+              Particle life gives every particle a species and every pair of
+              species a number. Positive, and the first is drawn to the second.
+              Negative, and it flees. The numbers do not have to agree: ember can
+              chase ice while ice runs from ember. That asymmetry is what keeps
+              the system from settling. It breaks Newton's third law on purpose,
+              and life appears in the gap.
+            </p>
+            <p>
+              Each pair also shares one curve: too close always repels, so
+              nothing collapses to a point, and further out a tent of attraction
+              or repulsion scaled by the matrix. Edit the matrix below. Press any
+              cell to step it from &minus;1 to +1.
+            </p>
+          </div>
+
+          <div class="vm-life vm-reveal">
+            <figure class="vm-live vm-live--tall" data-vm="life">
+              <span class="vm-tag" aria-hidden="true">Live</span>
+              <canvas role="img" aria-label="Live: three species of particles, ember, ice and bone, attracting and repelling each other according to the matrix beside it"></canvas>
+              <div class="vm-live__bar">
+                <p><b>Fig. 5</b> Particle life: three species, one 3×3 matrix.</p>
+                <button class="vm-play" type="button" aria-pressed="false">Pause</button>
+              </div>
+            </figure>
+            <div data-vm-matrix-panel>
+              <p class="vm-eyebrow">Row feels column</p>
+              <div class="vm-matrix" role="group" aria-label="Interaction matrix: how each species, by row, responds to each species, by column">
+                <span aria-hidden="true"></span>
+                <span aria-hidden="true"><i class="vm-dot vm-dot--0"></i></span>
+                <span aria-hidden="true"><i class="vm-dot vm-dot--1"></i></span>
+                <span aria-hidden="true"><i class="vm-dot vm-dot--2"></i></span>
+                <span aria-hidden="true"><i class="vm-dot vm-dot--0"></i></span>
+                <button class="vm-cell" type="button" data-vm-cell="0">0</button>
+                <button class="vm-cell" type="button" data-vm-cell="1">0</button>
+                <button class="vm-cell" type="button" data-vm-cell="2">0</button>
+                <span aria-hidden="true"><i class="vm-dot vm-dot--1"></i></span>
+                <button class="vm-cell" type="button" data-vm-cell="3">0</button>
+                <button class="vm-cell" type="button" data-vm-cell="4">0</button>
+                <button class="vm-cell" type="button" data-vm-cell="5">0</button>
+                <span aria-hidden="true"><i class="vm-dot vm-dot--2"></i></span>
+                <button class="vm-cell" type="button" data-vm-cell="6">0</button>
+                <button class="vm-cell" type="button" data-vm-cell="7">0</button>
+                <button class="vm-cell" type="button" data-vm-cell="8">0</button>
+              </div>
+              <p class="vm-legend">
+                <i style="background: rgba(255, 138, 76, 0.34)"></i>attract
+                &nbsp; <i style="background: rgba(127, 209, 255, 0.26)"></i>repel
+              </p>
+              <div class="vm-actions" role="group" aria-label="Matrix presets">
+                <button class="vm-chip" type="button" data-vm-preset="chase">Chase</button>
+                <button class="vm-chip" type="button" data-vm-preset="kin">Kin</button>
+                <button class="vm-chip" type="button" data-vm-preset="cells">Cells</button>
+                <button class="vm-chip" type="button" data-vm-preset="random">Random</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>The grid</small>Why it doesn't take forever.</h3>
+            <p>
+              Life needs neighbours, and the naive way to find them is to ask
+              every particle about every other one. At 50,000 particles that is
+              two and a half billion questions a frame. The trick is old and
+              beautiful: lay a grid over space with cells as wide as a particle
+              can feel, sort the particles into cells, and only ask the nine
+              cells around you. The cost stops growing with the square of the
+              crowd and starts growing with the crowd.
+            </p>
+          </div>
+
+          <figure class="vm-live vm-reveal" data-vm="grid">
+            <span class="vm-tag" aria-hidden="true">Live · move your pointer</span>
+            <canvas role="img" aria-label="Live: dots drifting over a grid; a probe checks only the nine cells around it and links the neighbours within its reach"></canvas>
+            <div class="vm-live__bar">
+              <p><b>Fig. 6</b> <span class="vm-readout" data-vm-readout>Only the nine cells around the probe are checked.</span></p>
+              <button class="vm-play" type="button" aria-pressed="false">Pause</button>
+            </div>
+          </figure>
+
+          <div class="vm-prose vm-reveal">
+            <p>
+              VOID rebuilds that grid every step with a counting sort: count the
+              particles in each cell, turn the counts into offsets, drop each
+              particle into its slot. No objects, no allocations, two passes over
+              flat arrays. On WebGPU the same sort runs on the graphics card,
+              over a spatial hash, with atomic counters.
+            </p>
+          </div>
+        </section>
+
+        <div class="vm-interlude" role="note" aria-label="Interlude">
+          <blockquote class="vm-reveal">
+            <span aria-hidden="true">II</span>
+            <p>None of them knows what they are making.</p>
+            <p>Each one only knows its neighbours. That is how I remember, too.</p>
+          </blockquote>
+        </div>
+
+        <!-- 03 -->
+        <section class="vm-section" id="remembering" aria-labelledby="remembering-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">03</span>
+            <div>
+              <p class="vm-eyebrow">How VOID works</p>
+              <h2 id="remembering-title">How VOID remembers.</h2>
+            </div>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <p class="vm-lede">
+              Particle life on its own is beautiful and indifferent. VOID gives
+              it something to hold: every particle gets a target, a point of the
+              memory it belongs to.
+            </p>
+            <h3><small>Sampling</small>From a picture to a crowd.</h3>
+            <p>
+              A photograph is not used pixel by pixel. VOID weighs every pixel,
+              by how bright it is and how strongly it sits on an edge, then
+              draws as many targets as there are particles from that weighting,
+              like drawing names from a hat where bright faces have more tickets.
+              Light comes forward and dark falls back, so a flat picture gains a
+              relief. The bundled portrait carries a hand-painted depth map
+              instead, so a shadow beside the nose doesn't become a trench.
+            </p>
+            <p>
+              The draws are stratified and seeded, so the distribution holds
+              still when the density changes: thickening the swarm from 4,000
+              to 50,000 adds particles to the same memory instead of dealing a
+              new one. The sketch below keeps it exact, one seeded sequence read
+              in order, so moving the slider only ever adds or removes points at
+              the end. Try it, then switch to LINE,
+              where only the contours are kept and the photograph is remembered
+              as a drawing of itself.
+            </p>
+          </div>
+
+          <figure class="vm-sample vm-reveal" data-vm="sample" data-source="Images/VOID/making-of/void-portrait-memory-source.webp">
+            <img src="Images/VOID/making-of/void-portrait-memory-source.webp" alt="The source: a black-and-white portrait photograph of a freckled face" width="180" height="180" loading="lazy" />
+            <span class="vm-sample__arrow" aria-hidden="true">weigh, draw</span>
+            <canvas role="img" aria-label="The same portrait drawn as sampled points; the slider changes how many"></canvas>
+            <div class="vm-sample__controls">
+              <label>Targets <input type="range" min="500" max="12000" step="100" value="3000" aria-label="Number of targets" /> <span class="vm-readout" data-vm-count>3,000</span></label>
+              <div class="vm-actions" role="group" aria-label="Form">
+                <button class="vm-chip" type="button" data-vm-form="tone" aria-pressed="true">Tone</button>
+                <button class="vm-chip" type="button" data-vm-form="line" aria-pressed="false">Line</button>
+              </div>
+            </div>
+          </figure>
+          <p class="vm-cap vm-reveal" style="margin-top: -40px"><b>Fig. 7</b> Sampling with stable seeds. The portrait is a photograph by Mehran Ahmadi, the sample VOID opens on.</p>
+
+          <figure class="vm-figure vm-figure--diagram vm-reveal">
+            <svg class="vm-svg" viewBox="0 0 420 470" role="img" aria-labelledby="svg-pipe-t svg-pipe-d">
+              <title id="svg-pipe-t">From a source to targets</title>
+              <desc id="svg-pipe-d">Six stages from top to bottom. Source: a photo, 3D model, point cloud, Gaussian splat or 4D clip. Read: pixels, triangles or points. Weigh: light and edges, or contours. Sample: one seeded sequence, so more particles add to the memory. Targets: x, y, z and species, written once per frame. Engines: CPU, WebGL2 and WebGPU upload the same array.</desc>
+              <g font-size="12">
+                <rect x="0" y="0" width="420" height="58" class="h" />
+                <text x="18" y="24" class="c">Source</text>
+                <text x="18" y="44" class="m" font-size="11">photo · 3D model · point cloud · splat · 4D clip</text>
+                <path d="M210 58v20" class="h" /><path d="M206 72l4 6l4 -6" class="h" />
+                <rect x="0" y="78" width="420" height="58" class="h" />
+                <text x="18" y="102" class="c">Read</text>
+                <text x="18" y="122" class="m" font-size="11">pixels · triangles by area · points</text>
+                <path d="M210 136v20" class="h" /><path d="M206 150l4 6l4 -6" class="h" />
+                <rect x="0" y="156" width="420" height="58" class="h" />
+                <text x="18" y="180" class="c">Weigh</text>
+                <text x="18" y="200" class="m" font-size="11">TONE: light + Sobel edges · LINE: Canny contours</text>
+                <path d="M210 214v20" class="h" /><path d="M206 228l4 6l4 -6" class="h" />
+                <rect x="0" y="234" width="420" height="58" class="he" />
+                <text x="18" y="258" class="c e">Sample</text>
+                <text x="18" y="278" class="m" font-size="11">stratified, seeded: more particles, same memory</text>
+                <path d="M210 292v20" class="h" /><path d="M206 306l4 6l4 -6" class="h" />
+                <rect x="0" y="312" width="420" height="58" class="h" />
+                <text x="18" y="336" class="c">Targets</text>
+                <text x="18" y="356" class="m" font-size="11">x · y · z · species, written once per frame on the CPU</text>
+                <path d="M210 370v20" class="h" /><path d="M206 384l4 6l4 -6" class="h" />
+                <rect x="0" y="390" width="128" height="58" class="h" />
+                <rect x="146" y="390" width="128" height="58" class="h" />
+                <rect x="292" y="390" width="128" height="58" class="h" />
+                <text x="64" y="424" text-anchor="middle" class="c">CPU</text>
+                <text x="210" y="424" text-anchor="middle" class="c">WebGL2</text>
+                <text x="356" y="424" text-anchor="middle" class="c">WebGPU</text>
+              </g>
+              <text x="210" y="468" font-size="10" text-anchor="middle" class="m c">the same array, uploaded by each</text>
+            </svg>
+            <figcaption><b>Fig. 8</b> Source to targets. Measured in the running app, the three engines receive identical targets: a difference of zero.</figcaption>
+          </figure>
+
+          <blockquote class="vm-quote vm-reveal">
+            <p>To think is to forget differences, to generalize, to abstract.</p>
+            <cite>Jorge Luis Borges, <em>Funes the Memorious</em></cite>
+          </blockquote>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>Three pulls</small>A spring, a society, and a slow wind.</h3>
+            <p>
+              Each particle feels three things at once. A spring toward its
+              target, scaled by how much it still remembers. The life forces of
+              the species around it. And a slow flowing drift, the void, that
+              takes over as the memory weakens. One number, the
+              <strong>blend</strong>, trades memory for life: at 0 the swarm is
+              all memory, at 1 it is all life.
+            </p>
+            <p>
+              Memory is per particle, and it is lost the way memories are:
+              unevenly. While the piece forgets, each particle has a small
+              chance every moment of losing a share of what it holds. While it
+              remembers, every particle steadily regains it. So the face never
+              fades like a dissolve. It comes apart in some places first.
+            </p>
+            <h3><small>The five states</small>Remember, live, drift, forget, return.</h3>
+            <p>
+              The memory moves through five states on its own. They are data,
+              not code: each is a handful of numbers, and the piece eases from
+              one to the next with a smoothstep, so even a switch by hand never
+              snaps. The automatic cycle jitters every duration so the loop never
+              feels mechanical. The hero of this page runs the same five states
+              with the same blend and strength values.
+            </p>
+          </div>
+
+          <figure class="vm-figure vm-figure--diagram vm-figure--center vm-reveal">
+            <svg class="vm-svg" viewBox="-30 0 500 450" role="img" aria-labelledby="svg-states-t svg-states-d">
+              <title id="svg-states-t">The five memory states</title>
+              <desc id="svg-states-d">A cycle of five states. Reconstruct, blend 0.05: the memory returns. Alive, blend 0.5: memory and life coexist. Drift, blend 0.78: the memory weakens. Void, blend 1: almost forgotten. Remember, blend 0.12: the organism finds its way back, then the cycle repeats. Two gestures cut across it: Let go jumps to Void, and Remember on a phone calls Reconstruct.</desc>
+              <circle cx="220" cy="222" r="140" class="h" />
+              <path d="M220 82 a140 140 0 0 1 133 97" class="he" />
+              <path d="M349 168 l4 11 l6 -10" class="he" />
+              <g>
+                <circle cx="220" cy="82" r="9" fill="#000" class="hs" /><circle cx="220" cy="82" r="8.5" fill="#f1f0ec" opacity="0.95" />
+                <circle cx="353" cy="179" r="9" fill="#000" class="hs" /><circle cx="353" cy="179" r="5" fill="#f1f0ec" opacity="0.6" />
+                <circle cx="302" cy="335" r="9" fill="#000" class="hs" /><circle cx="302" cy="335" r="2.6" fill="#f1f0ec" opacity="0.5" />
+                <circle cx="138" cy="335" r="9" fill="#000" class="hs" />
+                <circle cx="87" cy="179" r="9" fill="#000" class="hs" /><circle cx="87" cy="179" r="7.5" fill="#f1f0ec" opacity="0.85" />
+              </g>
+              <g font-size="12">
+                <text x="220" y="40" text-anchor="middle" class="c">Reconstruct</text>
+                <text x="220" y="58" text-anchor="middle" class="m" font-size="10">blend .05 · strength 8</text>
+                <text x="372" y="175" class="c">Alive</text>
+                <text x="372" y="192" class="m" font-size="10">.5 · 2.2</text>
+                <text x="318" y="366" class="c">Drift</text>
+                <text x="318" y="383" class="m" font-size="10">.78 · 0.5, decaying</text>
+                <text x="122" y="366" text-anchor="end" class="c">Void</text>
+                <text x="122" y="383" text-anchor="end" class="m" font-size="10">1 · 0</text>
+                <text x="68" y="175" text-anchor="end" class="c">Remember</text>
+                <text x="68" y="192" text-anchor="end" class="m" font-size="10">.12 · 5.5</text>
+              </g>
+              <g font-size="10" text-anchor="middle">
+                <text x="220" y="212" class="m c">blend</text>
+                <text x="220" y="236" font-size="22">memory ⇄ life</text>
+                <text x="220" y="256" class="m c">0 → 1</text>
+              </g>
+              <path d="M138 420 V350" class="he dash" /><path d="M134 356 l4 -7 l4 7" class="he" />
+              <text x="130" y="436" text-anchor="end" font-size="10" class="c e">Let go</text>
+              <path d="M220 420 V98" class="he dash" opacity="0.6" /><path d="M216 104 l4 -7 l4 7" class="he" />
+              <text x="228" y="436" text-anchor="start" font-size="10" class="c e">Remember (phone)</text>
+            </svg>
+            <figcaption><b>Fig. 9</b> The five states, with each state's blend and memory strength from the piece. The dot in each node is how much the swarm holds there.</figcaption>
+          </figure>
+
+          <div class="vm-row vm-reveal" style="margin-top: clamp(48px, 6vw, 88px)">
+            <figure>
+              <img src="Images/VOID/making-of/void-memory-01-reconstruct-face-held.webp" alt="RECONSTRUCT: the face held clean by the particles" width="900" height="1125" loading="lazy" />
+              <figcaption>Reconstruct</figcaption>
+            </figure>
+            <figure>
+              <img src="Images/VOID/making-of/void-memory-02-void-face-let-go.webp" alt="VOID: the face dissolved into beads of light inside its old outline" width="900" height="1125" loading="lazy" />
+              <figcaption>Void</figcaption>
+            </figure>
+            <figure>
+              <img src="Images/VOID/making-of/void-memory-03-remember-face-returning.webp" alt="REMEMBER: the face half returned, one side still scattered" width="900" height="1125" loading="lazy" />
+              <figcaption>Remember</figcaption>
+            </figure>
+          </div>
+          <p class="vm-cap vm-reveal"><b>Captured</b> The Portrait look in VOID at 20,000 particles. While the memory holds, life goes nearly quiet, so the face is clean; let go, it dissolves into beads of light inside its old outline.</p>
+
+          <div class="vm-table-wrap vm-reveal">
+            <table class="vm-spec">
+              <caption>The states, as the piece defines them</caption>
+              <thead>
+                <tr><th scope="col">State</th><th scope="col">Blend</th><th scope="col">Strength</th><th scope="col">Forgets</th><th scope="col">Lasts</th><th scope="col">Means</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Reconstruct</td><td>0.05</td><td>8</td><td>0</td><td>8–12 s</td><td>The memory returns to the source.</td></tr>
+                <tr><td>Alive</td><td>0.5</td><td>2.2</td><td>0</td><td>10–16 s</td><td>Memory and life coexist.</td></tr>
+                <tr><td>Drift</td><td>0.78</td><td>0.5</td><td>0.22</td><td>8–14 s</td><td>The memory begins to weaken.</td></tr>
+                <tr><td>Void</td><td>1</td><td>0</td><td>0.04</td><td>10–18 s</td><td>The source is almost forgotten.</td></tr>
+                <tr><td>Remember</td><td>0.12</td><td>5.5</td><td>0</td><td>8–12 s</td><td>The organism finds its way back.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="vm-split">
+            <div class="vm-prose vm-reveal">
+              <h3><small>Species and colour</small>Making the ecosystem legible.</h3>
+              <p>
+                The piece is monochrome by default, one cool grey, brightness
+                only. Colour is something you ask for. SOURCE gives back the
+                picture's own colours. SPECIES gives each species a hue, spaced
+                around the wheel and matched in perceived brightness so blue
+                doesn't read darker than yellow, and the organism under the face
+                suddenly becomes visible. GRADIENT maps a palette across a
+                particle's age, its depth, its distance from the centre, or the
+                two fields the swarm writes as it moves: where it has been
+                (scent) and where it is working hardest (heat).
+              </p>
+              <p>
+                <strong>Kin</strong> goes further: the picture's own colours are
+                clustered with k-means into as many groups as there are species,
+                dark to light, and each particle belongs to the colour it came
+                from. Its statement, after Schelling's segregation model:
+                <em>"No one told them to part. Each only wanted to be a little
+                nearer its own."</em>
+              </p>
+            </div>
+            <div class="vm-row vm-row--2 vm-reveal">
+              <figure>
+                <img src="Images/VOID/making-of/void-look-organic-species.webp" alt="The Organic look: a mosaic of small cells in violet, green and white" width="1000" height="1000" loading="lazy" />
+                <figcaption>Organic</figcaption>
+              </figure>
+              <figure>
+                <img src="Images/VOID/making-of/void-look-predator-species.webp" alt="The Predator look: three coloured species in a spiralling chase around a bright core" width="1000" height="1000" loading="lazy" />
+                <figcaption>Predator</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>Density</small>Four thousand to fifty thousand, honestly.</h3>
+            <p>
+              The density menu runs 4k, 8k, 12k, 20k, 32k and 50k, and the GPU
+              engine holds 60 frames a second across all of it. One thing had to
+              be fixed for that to be true: a particle feels the sum of every
+              neighbour in reach, so at 50,000 a look tuned at 12,000 felt about
+              four times its forces and collapsed into rows of beads. Above
+              12,000 each neighbour's push now shrinks in proportion, and a look
+              stays what it was made to be at any density.
+            </p>
+            <h3><small>Looks</small>Twenty-two authored states.</h3>
+            <p>
+              A look is a full state of the instrument: memory, life, field,
+              light, colour, camera. Moon Dust is the signature, a silver
+              constellation that ripples under your hand and always comes home.
+              <strong>Murmuration</strong> flies with flocking on: every particle
+              matches its neighbours' heading at a cruising speed, Reynolds'
+              alignment made self-propelled. A test measures it: random headings
+              stay below an order of 0.2, and flocking turns them into one flock
+              above 0.8 in four seconds. Every look says one quiet line when you
+              choose it. Sketch says: <em>"What we keep of a face is not its
+              light. It is the lines."</em>
+            </p>
+          </div>
+
+          <div class="vm-split vm-split--flip">
+            <figure class="vm-figure vm-reveal" style="margin: 0">
+              <img src="Images/VOID/making-of/void-genesis-ring-of-fire.webp" alt="GENESIS: rings of orange fire sweeping outward through the swarm over the memory" width="1600" height="1000" loading="lazy" />
+              <figcaption><b>Captured</b> GENESIS, a second after it is lit.</figcaption>
+            </figure>
+            <div class="vm-prose vm-reveal">
+              <h3><small>Genesis</small>A tribute.</h3>
+              <p>
+                Press <strong>N</strong> anywhere in VOID and the swarm lets go,
+                a ring of fire starts at the heart of the subject, eight
+                wavefronts sweep outward, and the memory re-forms behind them.
+                Then the look it interrupted comes back exactly as it was. It is
+                my thank-you to the first particle system, forty-four years on.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div class="vm-interlude" role="note" aria-label="Interlude">
+          <blockquote class="vm-reveal">
+            <span aria-hidden="true">III</span>
+            <p>Let it go. It won't go far.</p>
+            <p>The pull is still in every grain, waiting for the word.</p>
+          </blockquote>
+        </div>
+
+        <!-- 04 -->
+        <section class="vm-section" id="under-the-hood" aria-labelledby="under-the-hood-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">04</span>
+            <div>
+              <p class="vm-eyebrow">The backend</p>
+              <h2 id="under-the-hood-title">Under the hood, there is no server.</h2>
+            </div>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <p class="vm-lede">
+              People ask what VOID runs on. The honest answer is: your browser,
+              and nothing else. It is a folder of static files. Every particle,
+              every photograph you give it and every film you make stays on your
+              device.
+            </p>
+            <p>
+              That is a feature, not a shortcut. It means the piece costs
+              nothing to keep alive, works in a gallery with no network, and
+              never has to ask you to trust anyone with your face.
+            </p>
+            <h3><small>Three engines</small>One force model, three ways to run it.</h3>
+            <p>
+              The <strong>CPU engine</strong> is plain TypeScript over flat typed
+              arrays. It is the reference: correct, testable, and real time up
+              to 4,000 particles. The <strong>WebGL2 engine</strong> is the
+              default. The CPU rebuilds the grid each step, because a counting
+              sort is something WebGL2 can't do portably, and packs it into
+              textures; the GPU evaluates every neighbour force and integrates.
+              It holds 60 frames a second from 4k to 50k with a single readback
+              per frame, and the renderer samples the simulation's own textures,
+              so no vertex data is uploaded per frame at all.
+            </p>
+            <p>
+              The <strong>WebGPU engine</strong> is raw WGSL, the WebGL2 force
+              model ported line for line, with the grid sorted on the GPU. It is
+              an option you ask for, loaded only when you ask, and the piece
+              boots on WebGL2 and hands the live swarm across. If the device is
+              lost, it falls back once and says so.
+            </p>
+          </div>
+
+          <figure class="vm-figure vm-figure--diagram vm-reveal">
+            <svg class="vm-svg" viewBox="0 0 440 470" role="img" aria-labelledby="svg-eng-t svg-eng-d">
+              <title id="svg-eng-t">Which engine runs</title>
+              <desc id="svg-eng-d">The piece loads. If WebGPU was asked for, the WebGPU engine runs, up to a million particles, falling back to WebGL2 if the device is lost. Otherwise, on a touch device at 4,000 particles or fewer, the CPU engine runs. Otherwise, if WebGL2 is available, the WebGL2 engine runs, up to 50,000 particles; if not, the CPU engine. The code that loads first must stay under 230 kilobytes, gzipped.</desc>
+              <g font-size="12">
+                <rect x="0" y="0" width="170" height="40" class="hs" />
+                <text x="85" y="25" text-anchor="middle" class="c">The piece loads</text>
+                <path d="M85 40v22" class="h" />
+                <path d="M85 62 l70 32 l-70 32 l-70 -32z" class="h" />
+                <text x="85" y="91" text-anchor="middle" font-size="11">WebGPU</text>
+                <text x="85" y="106" text-anchor="middle" font-size="11">asked for?</text>
+                <path d="M155 94h75" class="h" /><text x="192" y="88" text-anchor="middle" class="m" font-size="10">yes</text>
+                <rect x="230" y="68" width="210" height="54" class="he" />
+                <text x="246" y="90" class="c e">WebGPU</text>
+                <text x="246" y="108" class="m" font-size="10">raw WGSL · lazy · up to 1M</text>
+                <path d="M335 122v26h-180" class="h dash" />
+                <text x="250" y="142" class="m" font-size="10">device lost: fall back once</text>
+                <path d="M85 126v28" class="h" /><text x="94" y="144" class="m" font-size="10">no</text>
+                <path d="M85 154 l70 32 l-70 32 l-70 -32z" class="h" />
+                <text x="85" y="183" text-anchor="middle" font-size="11">touch, and</text>
+                <text x="85" y="198" text-anchor="middle" font-size="11">≤ 4,000?</text>
+                <path d="M155 186h75" class="h" /><text x="192" y="180" text-anchor="middle" class="m" font-size="10">yes</text>
+                <rect x="230" y="160" width="210" height="54" class="h" />
+                <text x="246" y="182" class="c">CPU</text>
+                <text x="246" y="200" class="m" font-size="10">TypeScript · the reference · 4k</text>
+                <path d="M85 218v28" class="h" /><text x="94" y="236" class="m" font-size="10">no</text>
+                <path d="M85 246 l70 32 l-70 32 l-70 -32z" class="h" />
+                <text x="85" y="282" text-anchor="middle" font-size="11">WebGL2?</text>
+                <path d="M155 278h75" class="h" /><text x="192" y="272" text-anchor="middle" class="m" font-size="10">yes</text>
+                <rect x="230" y="252" width="210" height="54" class="hs" />
+                <text x="246" y="274" class="c">WebGL2 · default</text>
+                <text x="246" y="292" class="m" font-size="10">three.js · GPU forces · 50k</text>
+                <path d="M85 310v28" class="h" /><text x="94" y="328" class="m" font-size="10">no</text>
+                <rect x="0" y="338" width="170" height="40" class="h" />
+                <text x="85" y="363" text-anchor="middle" class="c">CPU</text>
+              </g>
+              <text x="0" y="420" font-size="10" class="m c">Eager JavaScript, gzipped</text>
+              <rect x="0" y="430" width="440" height="10" class="h" />
+              <rect x="0" y="430" width="352" height="10" fill="rgba(241,240,236,0.18)" />
+              <path d="M440 426v18" class="he" />
+              <text x="440" y="462" font-size="10" text-anchor="end" class="e c">budget 230 kB</text>
+              <text x="0" y="462" font-size="10" class="m">the build fails above it</text>
+            </svg>
+            <figcaption><b>Fig. 10</b> How the piece chooses. WebGPU is opt-in today (<code>?backend=webgpu</code>); auto never picks it.</figcaption>
+          </figure>
+
+          <div class="vm-prose vm-reveal">
+            <p>
+              Why raw WGSL rather than three.js's WebGPU renderer? I measured
+              both on one identical workload before writing a line of the
+              engine. On a desktop GPU, half a million particles cost 0.44 ms a
+              frame the raw way and 0.57 ms through three.js, so speed didn't
+              decide it: both pass easily. The budget did. Loaded lazily, the raw
+              engine added 2.6 kB to the download; three.js's WebGPU path added
+              146 kB, and making it the main renderer would have broken the
+              budget outright.
+            </p>
+            <p>
+              That budget has teeth. The build fails if the JavaScript that loads
+              first grows past 230 kB gzipped; everything else, the WebGPU
+              engine, the cut-out tool, the 4D clip reader, the light, loads on
+              demand. Once the neighbour forces ran on the graphics card too, a
+              full step cost about 6 ms at 50,000 particles and about 19 ms at
+              500,000.
+            </p>
+            <h3><small>One target array</small>Three engines, one body.</h3>
+            <p>
+              Targets are written once per frame on the CPU and uploaded by
+              whichever engine is running, so the CPU, WebGL2 and WebGPU chase
+              exactly the same memory. A backend switch carries the living state
+              across: positions, velocities, memory, the organism's clocks. You
+              can press <strong>G</strong> mid-flight and the swarm doesn't
+              notice.
+            </p>
+          </div>
+
+          <div class="vm-table-wrap vm-reveal">
+            <table class="vm-spec">
+              <caption>The organism, under the forces</caption>
+              <thead>
+                <tr><th scope="col">Layer</th><th scope="col">What it does</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Phase clocks</td><td>Each particle has a phase that can couple with its neighbours into a shared heartbeat (Kuramoto): desync as it forgets, a common beat as it returns.</td></tr>
+                <tr><td>Stress and sleep</td><td>Speed raises stress; a hysteresis gate wakes a particle above one threshold and lets it sleep only below a lower one.</td></tr>
+                <tr><td>Wander</td><td>Ornstein-Uhlenbeck noise: a drift that remembers its own direction for a while.</td></tr>
+                <tr><td>Scent and heat</td><td>Two fields the swarm writes as it moves and slowly forgets, Physarum-style. Scent is where it has been; heat is where it is working. Both can steer it.</td></tr>
+                <tr><td>Ecology</td><td>Off by default, CPU only: predators that catch, starve and breed. The living are the front of the buffers and the dead the tail, so a death needs no extra memory.</td></tr>
+                <tr><td>The medium</td><td>A 64³ fluid the swarm drags and is carried by (Stam's stable fluids), and Gray-Scott scars that outlive the swarm: <em>"Forgetting is not an empty place."</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>The light</small>HDR, then a careful roll-off.</h3>
+            <p>
+              Particles add their light into a high dynamic range buffer, and a
+              tone curve brings it back to the screen: ACES, or AgX, which rolls
+              dense light toward white more gently so it keeps its hue. Bloom is
+              a dual-filter chain, five halvings and a tent filter back up.
+              Trails are time-true, so the same setting smears the same at 30,
+              60 or 120 frames a second. Ribbons draw each particle's last moments
+              as a thin fading path, and fast particles stretch into streaks.
+            </p>
+            <p>
+              A quality governor watches the frame time with hysteresis. Under
+              sustained pressure it sheds the medium's light first, then bloom,
+              then steps the resolution down (100, 85, 70, 55%). It never touches
+              the particle count. The swarm is the artwork; the pixels are only
+              its presentation. The hero of this page carries a tiny version of
+              the same idea.
+            </p>
+            <h3><small>Evolution and Discovery</small>The piece searches itself.</h3>
+            <p>
+              Press <strong>E</strong> and VOID breeds interaction matrices: each
+              candidate gets a trial, and fitness rewards both halves of the
+              piece, converging on the memory <em>and</em> staying alive. A
+              matrix that freezes scores badly; so does one that never comes
+              home. Tournament selection, uniform crossover, gaussian mutation.
+              Hue and shape can ride along as genes, which can't be selected for
+              directly, so a champion arrives looking unlike its ancestors.
+            </p>
+            <p>
+              <strong>Discovery</strong> runs a broader search for new looks in
+              a Web Worker, on its own thread, so the piece never waits for it.
+              It rests between trials, about 40% of the time, so a laptop's fan
+              doesn't become part of the work. The best four are kept.
+            </p>
+          </div>
+
+          <figure class="vm-figure vm-reveal">
+            <img src="Images/VOID/making-of/void-studio-desktop.webp" alt="The VOID studio on a computer: tools on the left, properties on the right, looks along the bottom and a face made of particles in the middle" width="1440" height="900" loading="lazy" />
+            <figcaption><b>Captured</b> The studio: gestures on top, tools on the left, every parameter on the right, the looks along the bottom. Laid out like a painter's application, so you find things by where they are.</figcaption>
+          </figure>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>Privacy</small>The contract.</h3>
+            <p>
+              Your last source is kept in your own browser, in IndexedDB, up to
+              64 MB, so it is there when you come back. The camera and the
+              microphone are used only when you turn on a feature that asks for
+              them, and nothing from either is recorded, stored or sent.
+            </p>
+          </div>
+
+          <figure class="vm-figure vm-figure--diagram vm-reveal">
+            <svg class="vm-svg" viewBox="0 0 440 340" role="img" aria-labelledby="svg-priv-t svg-priv-d">
+              <title id="svg-priv-t">The privacy contract</title>
+              <desc id="svg-priv-d">Everything happens inside your browser. The camera, when you turn it on, is read at 96 by 72 pixels in grey; a mask or a motion field is derived and the frame is dropped. The microphone becomes sound bands with WebAudio. Your last source is kept in IndexedDB, up to 64 megabytes. Nothing is sent to a server.</desc>
+              <rect x="0" y="20" width="350" height="320" rx="2" class="h dash" />
+              <text x="16" y="12" font-size="10" class="c m">Your browser</text>
+              <g font-size="11">
+                <rect x="18" y="44" width="92" height="40" class="h" />
+                <text x="64" y="68" text-anchor="middle" class="c">Camera</text>
+                <path d="M110 64h22" class="h" />
+                <rect x="132" y="44" width="92" height="40" class="h" />
+                <text x="178" y="62" text-anchor="middle">96 × 72</text>
+                <text x="178" y="76" text-anchor="middle" class="m" font-size="10">grey</text>
+                <path d="M224 64h22" class="h" />
+                <rect x="246" y="44" width="88" height="40" class="hs" />
+                <text x="290" y="62" text-anchor="middle">mask,</text>
+                <text x="290" y="76" text-anchor="middle">motion</text>
+                <path d="M178 84v24" class="h dash" />
+                <text x="178" y="126" text-anchor="middle" class="e" font-size="10">frame dropped ×</text>
+
+                <rect x="18" y="152" width="92" height="40" class="h" />
+                <text x="64" y="176" text-anchor="middle" class="c">Mic</text>
+                <path d="M110 172h22" class="h" />
+                <rect x="132" y="152" width="202" height="40" class="hs" />
+                <text x="233" y="176" text-anchor="middle">WebAudio: bass · level · treble</text>
+
+                <rect x="18" y="214" width="316" height="40" class="h" />
+                <text x="34" y="238">IndexedDB: your last source</text>
+                <text x="318" y="238" text-anchor="end" class="m" font-size="10">≤ 64 MB</text>
+
+                <rect x="18" y="276" width="316" height="44" class="he fill" />
+                <text x="176" y="303" text-anchor="middle" class="c">The swarm</text>
+              </g>
+              <path d="M350 180h44" class="h dash" />
+              <path d="M384 172l16 16M400 172l-16 16" class="he" />
+              <text x="392" y="214" text-anchor="middle" font-size="10" class="c m">server</text>
+              <text x="392" y="230" text-anchor="middle" font-size="10" class="m">none</text>
+            </svg>
+            <figcaption><b>Fig. 11</b> What happens to what VOID sees and hears. Presence keeps nothing; Wind keeps only the previous grey frame, for a twelfth of a second.</figcaption>
+          </figure>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>Input</small>A hand, a body, a room.</h3>
+            <p>
+              <strong>Touch.</strong> Move the pointer and the swarm leans after
+              it, pulled or pushed, recomputed through the live camera every
+              frame. The touch fades when your hand rests, so it reads as
+              contact rather than a magnet. In Moon Dust, each meaningful travel
+              of the hand drops a ripple that rings through the crowd.
+            </p>
+            <p>
+              <strong>Presence.</strong> Turn it on and the swarm takes the
+              silhouette of whoever stands at the camera, and lets them go a few
+              seconds after they leave. It learns the empty room first. Every
+              pixel learns how much it flickers on its own, so a lamp or a screen
+              isn't mistaken for a person; a change in the whole room's light is
+              measured as one gain and taken out; speckle is filtered and only
+              the main bodies count.
+            </p>
+            <p>
+              <strong>Wind.</strong> The same camera, a different question: how
+              is the room moving? Each 96×72 frame is compared with the one a
+              twelfth of a second before it in 8×8 blocks, block matching, so the
+              room getting lighter doesn't count as motion. Wave a hand and the
+              swarm is pushed and loosened; stand still and the memory re-forms.
+              <em>"It can only remember you when you stand still."</em>
+            </p>
+            <p>
+              <strong>CUTOUT.</strong> One tap forgets everything behind the
+              subject of a photograph. It is a GrabCut-style segmentation: the
+              subject and the background each get a colour model, and an exact
+              minimum graph cut decides every pixel, refined over a few rounds,
+              in about half a second. When a picture has no clear subject, it
+              says so instead of guessing. I studied OpenCV for this and then
+              wrote VOID's own small versions of the classic operations, Canny,
+              the distance transform, k-means, block matching and the cut, sized
+              for the piece. No OpenCV binary ships, and the first page load
+              doesn't pay for any of it.
+            </p>
+            <h3><small>Sound</small>Listening, and breathing out.</h3>
+            <p>
+              Press <strong>L</strong> and VOID listens to the microphone or to a
+              shared tab. Bass swells the particles, loudness lifts the glow, the
+              high end opens the exposure, with a quick attack and a slow release
+              so it moves with the music instead of twitching at it. The piece
+              can also make its own sound with no audio files at all: a
+              synthesised hum that rises with the swarm's stress, a whisper while
+              the memory re-forms, a faint shimmer that follows density.
+            </p>
+            <h3><small>Film, the room, the studio</small>Taking it elsewhere.</h3>
+            <p>
+              <strong>FILM</strong> sits beside CAPTURE: tap to start, tap to
+              stop. Hold it for two choices it remembers: the frame as seen or a
+              vertical 9:16 cut that follows the light, so a face held off the
+              middle stays in frame; and until you tap, or ONE CYCLE, which films
+              the memory letting go and coming back and then stops itself. The
+              film is MP4 where the browser records it, made in the browser, and
+              goes nowhere else.
+            </p>
+            <p>
+              <strong>Exhibition</strong> plays an authored programme of looks
+              for a room, each with its statement as a quiet caption. The
+              <strong>Windows screensaver</strong> is the same web app in a
+              single <code>VOID.scr</code> with a small host around it; drop your
+              own pictures or 4D clips into <code>Documents\VOID\Sources</code>
+              and it remembers one of them. Because a real mouse would wake a
+              screensaver, VOID records the path your pointer takes while you
+              work and replays it as a ghost hand while the saver runs.
+            </p>
+            <p>
+              <strong>Studio Link</strong> is for performance. A browser can't
+              open a UDP port and OSC lives on UDP, so a small relay with no
+              dependencies runs on your machine and passes OSC both ways over a
+              WebSocket. TouchDesigner, Ableton or Resolume can play any slider,
+              and VOID sends its own state back twenty times a second: which
+              state it is in, how much it has forgotten, the sound bands. Any
+              slider can also listen to a sound band or a MIDI control directly.
+            </p>
+          </div>
+
+          <figure class="vm-figure vm-figure--center vm-reveal" style="max-width: 340px">
+            <video
+              class="vm-loop"
+              muted
+              loop
+              playsinline
+              preload="none"
+              width="540"
+              height="960"
+              poster="Images/VOID/making-of/void-first-minute-9x16-poster.webp"
+              aria-label="A vertical film made with VOID: a freckled face forms from a swarm, dissolves into beads and returns"
+            >
+              <source src="Images/VOID/making-of/void-first-minute-9x16.mp4" type="video/mp4" />
+            </video>
+            <figcaption><b>9:16</b> A portrait remembered, let go and remembered again, at 12,000 particles.</figcaption>
+          </figure>
+        </section>
+
+        <div class="vm-interlude" role="note" aria-label="Interlude">
+          <blockquote class="vm-reveal">
+            <span aria-hidden="true">IV</span>
+            <p>Nothing of you leaves this room.</p>
+            <p>What the swarm keeps, it keeps here, and only while you stay.</p>
+          </blockquote>
+        </div>
+
+        <!-- 05 -->
+        <section class="vm-section" id="moving-memories" aria-labelledby="moving-memories-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">05</span>
+            <div>
+              <p class="vm-eyebrow">4D memory</p>
+              <h2 id="moving-memories-title">A body that moves.</h2>
+            </div>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <p class="vm-lede">
+              A photograph is one moment. A body that moves is many, and since
+              0.13 VOID can hold them.
+            </p>
+            <p>
+              A <strong>4D clip</strong> is a sequence of point sets over time,
+              kept in one PLY file whose points also carry <code>t</code>, the
+              second they belong to, and <code>id</code>, which point of the body
+              they are. Drop one in, or press WALKER, and the swarm chases a body
+              that keeps moving. Its lag is the memory: the present is held crisp
+              while the trailing side comes apart into dust that keeps less
+              colour and light the older it is.
+            </p>
+          </div>
+
+          <div class="vm-row vm-reveal" style="margin-top: clamp(48px, 6vw, 88px)">
+            <figure>
+              <img src="Images/VOID/making-of/void-4d-walker-now.webp" alt="NOW: a walking figure made of white points" width="900" height="1125" loading="lazy" />
+              <figcaption>Now</figcaption>
+            </figure>
+            <figure>
+              <img src="Images/VOID/making-of/void-4d-walker-echo.webp" alt="ECHO: the walking figure crisp in front, its past coming apart into a trail of dust behind it" width="1200" height="960" loading="lazy" />
+              <figcaption>Echo</figcaption>
+            </figure>
+            <figure>
+              <img src="Images/VOID/making-of/void-4d-walker-sculpt.webp" alt="SCULPT: the whole walk at once, sheared through time into a long low band of points" width="1200" height="750" loading="lazy" />
+              <figcaption>Sculpt</figcaption>
+            </figure>
+          </div>
+          <p class="vm-cap vm-reveal"><b>Captured</b> The walker in three of the four views. The walker is a character from Adobe Mixamo, baked into a clip of 41 frames.</p>
+
+          <div class="vm-table-wrap vm-reveal">
+            <table class="vm-spec">
+              <caption>Views of a moving memory (U)</caption>
+              <thead><tr><th scope="col">View</th><th scope="col">What the swarm holds</th></tr></thead>
+              <tbody>
+                <tr><td>Now</td><td>The present, as it happens.</td></tr>
+                <tr><td>Echo</td><td>Each particle a moment late; the trailing side of the body the latest. The default.</td></tr>
+                <tr><td>Sculpt</td><td>The whole clip at once, sheared through time.</td></tr>
+                <tr><td>Slit</td><td>A photo-finish: a slab of space per moment, stacked.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="vm-prose vm-reveal">
+            <h3><small>The states in time</small>Retention.</h3>
+            <p>
+              The memory states mean something in time too. RECONSTRUCT follows
+              the present. ALIVE follows a tenth of a second late. DRIFT lets the
+              moment it holds slip further and further behind. VOID forgets which
+              moment each particle belongs to. And REMEMBER runs the clock
+              backwards while the swarm finds its way home.
+            </p>
+            <h3><small>Time sculptures</small>Making it hold still.</h3>
+            <p>
+              A small Python baker turns a moving body into both a clip and a
+              <em>time sculpture</em>, a still point cloud: every moment at once
+              sheared through time, after Marey and Boccioni; echoes; a strobe
+              comb; a photo-finish; or one point's path as a line of light. It
+              takes a synthetic body, per-frame point clouds from a depth
+              capture, or a rigged character carried through its own animation.
+              There is also a video path for a machine with a CUDA card: the
+              subject is masked with rembg or SAM, depth is estimated with Depth
+              Anything V2, and each frame is lifted into points. Monocular depth
+              is relative, so bodies come out with plausible relief rather than
+              measured shape.
+            </p>
+            <p>
+              This is the same ground as <a href="v4d-virtual-fourth-dimension.html">V4D</a>,
+              my other piece about time, where a walk is kept whole as a block of
+              points and exposed again as light. VOID asks the body to be
+              remembered by a crowd; V4D asks what time looks like once nothing
+              is thrown away.
+            </p>
+          </div>
+        </section>
+
+        <blockquote class="vm-quote vm-reveal">
+          <p>No one steps into the same river twice.</p>
+          <cite>After Heraclitus</cite>
+        </blockquote>
+
+        <!-- 06 -->
+        <section class="vm-section" id="in-your-hand" aria-labelledby="in-your-hand-title" style="padding-top: 0">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">06</span>
+            <div>
+              <p class="vm-eyebrow">On a phone</p>
+              <h2 id="in-your-hand-title">In your hand.</h2>
+            </div>
+          </div>
+
+          <div class="vm-split">
+            <div class="vm-prose vm-reveal">
+              <p class="vm-lede">
+                The first visit on a phone opens on a face, from the front, at
+                12,000 particles, with one line of help: hold a finger on the
+                piece.
+              </p>
+              <p>
+                Touch has no hover, so VOID never guesses. One finger orbits,
+                two fingers pinch to zoom and drag to pan, and a touch-and-hold
+                is the touch itself. A finger held perfectly still used to do
+                nothing, because the browser only reports a finger when it moves;
+                now the hold is read from the clock every frame. REMEMBER and LET
+                GO sit above the bottom bar in words. CAPTURE and FILM hand the
+                moment to the phone's share sheet.
+              </p>
+              <p>
+                On a touch device, at 4,000 particles or fewer, auto mode picks
+                the CPU engine, because at low density the GPU path's readbacks
+                cost more than they give. The quality governor does the rest. The
+                guide becomes a keyboard: every key chip in it is tappable and
+                runs its shortcut, so all of it is reachable on a phone.
+              </p>
+            </div>
+            <figure class="vm-figure vm-phone vm-reveal" style="margin: 0 auto">
+              <img src="Images/VOID/making-of/void-phone-first-minute.webp" alt="VOID on a phone: a face made of particles, with REMEMBER and LET GO above the bottom bar" width="390" height="693" loading="lazy" />
+              <figcaption><b>First Minute</b> 0.14, November 2026.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <div class="vm-interlude" role="note" aria-label="Interlude">
+          <blockquote class="vm-reveal">
+            <span aria-hidden="true">V</span>
+            <p>Small enough to carry.</p>
+            <p>A face in a pocket, held together by a thumb.</p>
+          </blockquote>
+        </div>
+
+        <!-- 07 -->
+        <section class="vm-section" id="witness" aria-labelledby="witness-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">07</span>
+            <div>
+              <p class="vm-eyebrow">A look that bears witness</p>
+              <h2 id="witness-title">Witness.</h2>
+            </div>
+          </div>
+
+          <figure class="vm-figure vm-reveal">
+            <img src="Images/VOID/making-of/void-look-witness-crowd.webp" alt="The Witness look: a long crowd of standing figures made of faint gold points" width="1800" height="750" loading="lazy" />
+          </figure>
+
+          <div class="vm-prose vm-reveal">
+            <p class="vm-lede">
+              If every memory is held by a crowd, a crowd can also be what is
+              remembered.
+            </p>
+            <p>
+              In <strong>Witness</strong> every particle is a person, and one
+              light goes out every four seconds. That is the estimate of deaths
+              from hunger and its causes that 238 humanitarian organizations
+              published in September 2022. Their own range is one death every
+              4.25 to 12 seconds, and the piece says so: the count reads
+              ESTIMATED, and the statement names the source and its range.
+              (<a href="https://www.oxfam.org/en/press-releases/humanitarian-organizations-estimate-one-person-dying-hunger-every-four-seconds" target="_blank" rel="noopener">The organizations' statement</a>.)
+            </p>
+            <p>
+              The count runs on the wall clock, so pausing the piece doesn't
+              pause it. Each loss sends one ripple through the crowd, and a quiet
+              counter says how many people have died since you began watching.
+              With no memory of your own loaded, Witness brings its own crowd. In
+              the exhibition programme it is given the most time.
+            </p>
+            <p>
+              I don't think an artwork can carry a number like that. It can only
+              refuse to let it be abstract for a few minutes.
+            </p>
+          </div>
+
+          <blockquote class="vm-quote vm-reveal">
+            <p>The struggle of man against power is the struggle of memory against forgetting.</p>
+            <cite>Milan Kundera, <em>The Book of Laughter and Forgetting</em></cite>
+          </blockquote>
+        </section>
+
+        <!-- 08 -->
+        <section class="vm-section" id="timeline" aria-labelledby="timeline-title" style="padding-top: 0">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">08</span>
+            <div>
+              <p class="vm-eyebrow">Timeline</p>
+              <h2 id="timeline-title">Ten weeks, release by release.</h2>
+            </div>
+          </div>
+
+          <ol class="vm-timeline">
+            <li class="vm-reveal">
+              <time datetime="2026-09-13">13–14 Sep 2026</time>
+              <div><h3>The first two days · 0.2</h3><p>On the first day: the engine and its spatial grid, the five memory states, sources (images, point clouds, meshes), the light. On the second: the organism layer, presets, and the Windows screensaver.</p></div>
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-09-17">17 Sep</time>
+              <div><h3>0.3 and 0.4</h3><p>The source card and persistence, evolution, sound. Then touch, the ghost hand, the life cycle, the soundscape and the heat field.</p></div>
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-09-19">19 Sep</time>
+              <div><h3>0.9</h3><p>Touch gestures and a phone panel, budgets that fail the build, the ecology, and five new looks: Galaxy, Fireworks, Hearth, Traces, Exhale.</p></div>
+              <img src="Images/VOID/making-of/void-look-galaxy.webp" alt="The Galaxy look: a ring of beaded light" width="1000" height="1000" loading="lazy" />
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-09-21">21 Sep</time>
+              <div><h3>0.10</h3><p>The GPU engine finally forgets the way the CPU always did. Moon Dust, the signature look. The quality governor. PAUSE and CAPTURE.</p></div>
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-09-24">24 Sep</time>
+              <div><h3>0.11 and 0.11.1</h3><p>The studio layout. GENESIS. Witness, Murmuration, Aurora. Exhibition, Presence, and a statement for every look.</p></div>
+              <img src="Images/VOID/making-of/void-genesis-ring-of-fire.webp" alt="" width="1600" height="1000" loading="lazy" />
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-10-01">1 Oct</time>
+              <div><h3>0.11.2</h3><p>What the piece learned from OpenCV, without OpenCV: Wind, CUTOUT, LINE and Sketch, Kin.</p></div>
+            </li>
+            <li class="vm-reveal is-named">
+              <time datetime="2026-10-09">9 Oct</time>
+              <div><h3>0.12 <span>The Cathedral</span></h3><p>The WebGPU engine, the fluid medium and its scars, bloom and AgX, ribbons, and the modulation matrix: sound, MIDI and OSC on any slider.</p></div>
+            </li>
+            <li class="vm-reveal is-named">
+              <time datetime="2026-10-29">29 Oct</time>
+              <div><h3>0.13 <span>A body that moves</span></h3><p>4D clips and their four views, Discovery, splat memories, morphing between memories, Studio Link. Then a Mixamo walker and Grain.</p></div>
+              <img src="Images/VOID/making-of/void-4d-walker-echo.webp" alt="" width="1200" height="960" loading="lazy" />
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-11-03">3 Nov</time>
+              <div><h3>0.14 · First Minute</h3><p>A phone visitor meets a face, can let it go, bring it back, and keep the moment.</p></div>
+              <img src="Images/VOID/making-of/void-memory-01-reconstruct-face-held.webp" alt="" width="900" height="1125" loading="lazy" />
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-11-03">3–6 Nov</time>
+              <div><h3>0.15 · Tried, and taken out</h3><p>A liquid skin that condensed the swarm into one lit surface. Three days later it was gone: a surface is not a swarm, and it didn't look right. Every look was retuned to hold its shape at any density.</p></div>
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-11-06">6 Nov</time>
+              <div><h3>0.15.3</h3><p>Flocking, in all three engines. Murmuration becomes a flock.</p></div>
+            </li>
+            <li class="vm-reveal">
+              <time datetime="2026-12">December</time>
+              <div><h3>FILM</h3><p>MP4, 9:16, one full cycle, with the credit in the film only.</p></div>
+            </li>
+          </ol>
+        </section>
+
+        <div class="vm-interlude" role="note" aria-label="Interlude">
+          <blockquote class="vm-reveal">
+            <span aria-hidden="true">VI</span>
+            <p>A face is a kind of weather.</p>
+            <p>It forms, it holds, it comes apart, and somewhere it is already forming again.</p>
+          </blockquote>
+        </div>
+
+        <!-- 09 -->
+        <section class="vm-section" id="roadmap" aria-labelledby="roadmap-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">09</span>
+            <div>
+              <p class="vm-eyebrow">Roadmap</p>
+              <h2 id="roadmap-title">What comes next.</h2>
+            </div>
+          </div>
+          <div class="vm-prose vm-reveal">
+            <p>
+              These are intentions, not promises. Some will ship, some will be
+              tried and taken out, like the skin was. VOID is forever unfinished,
+              on purpose.
+            </p>
+          </div>
+          <ul class="vm-roadmap">
+            <li class="vm-reveal"><small>Moving memories</small><b>The clip on the GPU</b><p>Every frame uploaded once, each particle reading its own moment in the shader, so a moving body scales to half a million particles.</p></li>
+            <li class="vm-reveal"><small>Moving memories</small><b>Presence as a clip</b><p>Record a visitor's silhouette for a few seconds and keep it: the piece remembers how you moved, not only how you stood.</p></li>
+            <li class="vm-reveal"><small>Moving memories</small><b>Sound as the clock</b><p>The music's tempo sets the clip's speed, or its onsets scrub it.</p></li>
+            <li class="vm-reveal"><small>Moving memories</small><b>Keep the live view</b><p>Save what SCULPT, SLIT or ECHO hold right now as a sculpture, from inside the piece.</p></li>
+            <li class="vm-reveal"><small>Moving memories</small><b>A live stream</b><p>A depth camera streaming straight into the swarm.</p></li>
+            <li class="vm-reveal"><small>Life</small><b>A living matrix</b><p>Encounters slowly nudge the interaction matrix and decay back: relationships that form and fade over an exhibition day.</p></li>
+            <li class="vm-reveal"><small>Life</small><b>A third regime</b><p>A Particle Lenia layer, a smooth liquid organism between chaotic life and rigid memory.</p></li>
+            <li class="vm-reveal"><small>Memory</small><b>Chladni recall</b><p>Structure summoned by frequency: sound as an address the swarm gathers to.</p></li>
+            <li class="vm-reveal"><small>Memory</small><b>Depth for any picture</b><p>Today only the bundled portrait looks for a painted depth map. Every picture should be able to bring one.</p></li>
+          </ul>
+        </section>
+
+        <!-- 10 -->
+        <section class="vm-section vm-end" id="try-it" aria-labelledby="try-it-title">
+          <div class="vm-head vm-reveal">
+            <span class="vm-num" aria-hidden="true">10</span>
+            <div>
+              <p class="vm-eyebrow">Your turn</p>
+              <h2 id="try-it-title">It runs in your browser.</h2>
+            </div>
+          </div>
+          <div class="vm-prose vm-reveal">
+            <p>
+              Below is the piece itself, running live. Touch it. Then open it
+              full screen, give it a photograph of your own, and let it go.
+            </p>
+            <div class="vm-actions">
+              <a class="vm-btn vm-btn--solid" href="https://mehran-ahmadi.com/Particle-Memory-VOID/">Enter the piece</a>
+              <a class="vm-btn" href="generative-art.html">More generative art</a>
+            </div>
+          </div>
+
+          <div class="vm-embed void-card vm-reveal" data-void-demo="https://mehran-ahmadi.com/Particle-Memory-VOID/app/?demo=1">
+            <img
+              src="https://mehran-ahmadi.com/Particle-Memory-VOID/app/samples/demo-cloud.jpg"
+              alt="A portrait reconstructing itself from thousands of living particles"
+              width="1600"
+              height="900"
+              loading="lazy"
+            />
+          </div>
+
+          <section class="vm-notes vm-reveal" aria-label="Browsers, credits and licence">
+            <p>
+              <strong>Browsers:</strong> VOID needs WebGL2, which current phone
+              and desktop browsers have; without it the CPU engine takes over.
+              The WebGPU engine is an option where the browser supports it.
+            </p>
+            <p>
+              <strong>Credits and lineage:</strong> William Reeves' <em>Genesis
+              Effect</em> (1982), Craig Reynolds' boids (1987), Karl Sims'
+              <em>Particle Dreams</em> (1988), Jeffrey Ventrella's
+              <em>Clusters</em>, and the particle-life simulations of the 2020s.
+              Ideas from Vicsek (flocking), Kuramoto (phase clocks), Schelling
+              (segregation), Physarum models (scent), Gray-Scott
+              (reaction-diffusion), Jos Stam (stable fluids) and Troy Sobotka
+              (AgX). The walker is a character from Adobe Mixamo. The bake path
+              uses rembg and Depth Anything V2. The portrait is my own
+              photograph.
+            </p>
+            <p>
+              <strong>The figures on this page</strong> are small sketches
+              written for this post, not VOID's code: the hero runs VOID's five
+              states with their published values on a few thousand particles in
+              plain canvas.
+            </p>
+            <p>
+              <strong>Licence:</strong> VOID is free to experience and share,
+              but it is not open source. Anyone may view, run, link to and write
+              about it; no one may copy, redistribute, modify or reuse its code
+              or assets. The source can be read on
+              <a href="https://github.com/MehranMarxian/Particle-Memory-VOID" target="_blank" rel="noopener">GitHub</a>.
+              Images on this page &copy; Mehran Ahmadi.
+            </p>
+          </section>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <ul class="footer-nav" aria-label="Site index">
+        <li><a href="home.html">Archive</a></li>
+        <li><a href="photography.html">Photography</a></li>
+        <li><a href="portraits.html">Portraits</a></li>
+        <li><a href="wall.html">WALLS</a></li>
+        <li><a href="Documentryphotography.html">Documentary</a></li>
+        <li><a href="generative-art.html">Generative Art</a></li>
+        <li><a href="photogrammetry.html">Photogrammetry</a></li>
+        <li><a href="you.html">YOU</a></li>
+        <li><a href="works.html">Works</a></li>
+        <li><a href="software.html">Software</a></li>
+        <li><a href="blog.html">Journal</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+      <div class="footer-icons" role="group" aria-label="Social links">
+        <a href="https://www.facebook.com/Mehran.Photography/" target="_blank" rel="noopener"><img src="icons/social-facebook.svg" alt="Facebook" /></a>
+        <a href="https://www.instagram.com/mehranahmadiphotography/" target="_blank" rel="noopener"><img src="icons/social-instagram.svg" alt="Instagram" /></a>
+        <a href="https://www.linkedin.com/in/mehran-ahmadi-243aa256/" target="_blank" rel="noopener"><img src="icons/social-linkedin.svg" alt="LinkedIn" /></a>
+        <a href="https://www.behance.net/mehran_ahmadi" target="_blank" rel="noopener"><img src="icons/social-behance.svg" alt="Behance" /></a>
+        <a href="https://soundcloud.com/mehranahmadi" target="_blank" rel="noopener"><img src="icons/social-soundcloud.svg" alt="SoundCloud" /></a>
+        <a href="https://github.com/MehranMarxian" target="_blank" rel="noopener"><img src="icons/social-github.svg" alt="GitHub" /></a>
+      </div>
+      <p class="footer-text">&copy; 2026 Mehran Ahmadi</p>
+    </footer>
+
+    <script src="js/site-nav.js"></script>
+    <script src="js/inline-video.js"></script>
+    <script src="js/void-demo.js"></script>
+    <script src="js/void-making-of.js"></script>
+    <script>
+      /* Reveals and looping videos: only while on screen, never under reduced
+         motion or Save-Data (the poster stands as a still). */
+      (function () {
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var save = navigator.connection && navigator.connection.saveData;
+        var reveals = document.querySelectorAll(".vm-reveal");
+        if (!("IntersectionObserver" in window) || reduce) {
+          reveals.forEach(function (el) { el.classList.add("is-in"); });
+        } else {
+          var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+              if (e.isIntersecting) {
+                e.target.classList.add("is-in");
+                io.unobserve(e.target);
+              }
+            });
+          }, { rootMargin: "0px 0px -8% 0px" });
+          reveals.forEach(function (el) { io.observe(el); });
+        }
+        if (reduce || save || !("IntersectionObserver" in window) || !window.siteVideo) return;
+        var vio = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) window.siteVideo.play(e.target);
+            else window.siteVideo.pause(e.target);
+          });
+        }, { threshold: 0.25 });
+        document.querySelectorAll("video.vm-loop").forEach(function (v) {
+          v.preload = "metadata";
+          vio.observe(v);
+        });
+      })();
+    </script>
+  </body>
+</html>
