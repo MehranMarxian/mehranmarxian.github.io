@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first.
 
+- 2026-12-18 · v26.84 Moondust page: an Always On section (Moondust as a self-playing desktop wallpaper, in testing) with a real frame and four steps.
 - 2026-12-18 · Update the V4D viewer at `/v4d/` from v0.1.0 to v0.6.3 (quiet opening, Sit, the Darkroom, the Atelier, fibres); the walker is now the procedural one (the Mixamo-made model is removed); the "Making V4D" embed shows it.
 - 2026-12-18 · Point the Window Drift links on `software.html` (the card and its structured data) at `mehran-ahmadi.com/Window-Drift/` instead of the `github.io` address that redirects to it.
 - 2026-12-18 · v26.83 Journal: "Making VOID" (`void-making-of.html`), a long-form making-of of VOID / PARTICLE MEMORY with live canvas figures (`js/void-making-of.js`), hand-made SVG diagrams and captures in `Images/VOID/making-of/`; linked from the Journal, homepage, Generative Art and Software.
