@@ -144,8 +144,44 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mehran-ahmadi.com/void-making-of.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/VOID/making-of/void-memory-01-reconstruct-face-held.webp</image:loc>
+      <image:title>A face held by thousands of particles, VOID / PARTICLE MEMORY by Mehran Ahmadi</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/VOID/making-of/void-genesis-ring-of-fire.webp</image:loc>
+      <image:title>GENESIS: rings of fire sweeping through the swarm, a tribute to the Genesis Effect</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/VOID/making-of/void-4d-walker-echo.webp</image:loc>
+      <image:title>A walking figure made of points, its past coming apart into dust behind it</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/VOID/making-of/void-look-witness-crowd.webp</image:loc>
+      <image:title>Witness: a crowd of standing figures made of faint gold points</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mehran-ahmadi.com/v4d-making-of.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/V4D/v4d-08-walker-echo-gold.webp</image:loc>
+      <image:title>A walker's path kept as a block of points, glowing gold at the leading edge, V4D by Mehran Ahmadi</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/V4D/making-of/v4d-preset-sculpt-walker.webp</image:loc>
+      <image:title>The SCULPT preset: time sheared into depth until a walk stands as a relief</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mehran-ahmadi.com/v4d-virtual-fourth-dimension.html</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
