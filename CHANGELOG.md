@@ -3,6 +3,9 @@
 One line per merged PR, newest first.
 
 - 2026-12-18 · Update the V4D viewer at `/v4d/` from v0.1.0 to v0.6.3 (quiet opening, Sit, the Darkroom, the Atelier, fibres); the walker is now the procedural one (the Mixamo-made model is removed); the "Making V4D" embed shows it.
+- 2026-12-18 · Point the Window Drift links on `software.html` (the card and its structured data) at `mehran-ahmadi.com/Window-Drift/` instead of the `github.io` address that redirects to it.
+- 2026-12-18 · v26.83 Journal: "Making VOID" (`void-making-of.html`), a long-form making-of of VOID / PARTICLE MEMORY with live canvas figures (`js/void-making-of.js`), hand-made SVG diagrams and captures in `Images/VOID/making-of/`; linked from the Journal, homepage, Generative Art and Software.
+- 2026-12-18 · Update the V4D preview at `/v4d-next/` to v0.6.3 (Grain, Lattice, Fibres in the Studio: streak sculptures and fibres in the Studio); noindex and linked from nowhere; the live `/v4d/` is unchanged.
 - 2026-12-18 · v26.82 Add the Journal post "Making V4D" (`v4d-making-of.html`): a technical making-of with inline SVG figures, the version history and the roadmap; click-to-load viewer embed (`js/v4d-embed.js`); linked from the Journal, Software and the V4D story page.
 - 2026-12-18 · Pin the PR checks to Ubuntu 24.04: the pinned Playwright cannot install Chromium on the new ubuntu-latest (26.04).
 - 2026-11-11 · Add a preview of the V4D viewer v0.6.0 (Atelier) at `/v4d-next/`: noindex and linked from nowhere; the live `/v4d/` (still v0.1.0) is unchanged.
