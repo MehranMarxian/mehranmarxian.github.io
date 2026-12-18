@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first.
 
+- 2026-12-18 · v26.89 Release: the Making V4D and Making VOID Journal posts, V4D v0.6.3 at `/v4d/`, the Moondust Always On section and the Window Drift link fix, released together.
 - 2026-12-18 · v26.84 Moondust page: an Always On section (Moondust as a self-playing desktop wallpaper, in testing) with a real frame and four steps.
 - 2026-12-18 · Update the V4D viewer at `/v4d/` from v0.1.0 to v0.6.3 (quiet opening, Sit, the Darkroom, the Atelier, fibres); the walker is now the procedural one (the Mixamo-made model is removed); the "Making V4D" embed shows it.
 - 2026-12-18 · Point the Window Drift links on `software.html` (the card and its structured data) at `mehran-ahmadi.com/Window-Drift/` instead of the `github.io` address that redirects to it.
