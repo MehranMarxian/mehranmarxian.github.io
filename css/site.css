@@ -9,7 +9,7 @@
   --nav-bg: rgba(0, 0, 0, 0.58);
   --footer-bg: #000000;
   --footer-text: #ffffff;
-  --site-version: "26.89";
+  --site-version: "26.90";
   --space-page: clamp(24px, 5vw, 72px);
   --space-section: clamp(32px, 7vw, 96px);
 }
@@ -678,6 +678,15 @@ body.nav-over-hero .site-nav:not(.is-scrolled):not(.is-menu-open) .navbar-toggle
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* A portrait clip in a landscape card: shown whole, on black. */
+.blog-card__film {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
 }
 
 .blog-card__slides {
