@@ -1,6 +1,22 @@
 (function () {
   "use strict";
 
+  // Card films play only while on screen; under reduced motion or Save-Data
+  // the poster stands as a still.
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var save = navigator.connection && navigator.connection.saveData;
+  if (!reduce && !save && window.siteVideo && "IntersectionObserver" in window) {
+    var films = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) window.siteVideo.play(entry.target);
+        else window.siteVideo.pause(entry.target);
+      });
+    }, { threshold: 0.25 });
+    document.querySelectorAll(".blog-card__film").forEach(function (film) {
+      films.observe(film);
+    });
+  }
+
   document.querySelectorAll("[data-slideshow]").forEach(function (slideshow, slideshowIndex) {
     var slides = Array.prototype.slice.call(slideshow.querySelectorAll(".blog-card__slide"));
     var current = 0;

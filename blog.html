@@ -168,11 +168,19 @@
       <section class="blog-card-grid" aria-label="Blog projects">
         <article class="blog-card">
           <div class="blog-card__visual">
-            <div class="blog-card__slides" data-slideshow>
-              <img class="blog-card__slide is-active" src="Images/VOID/making-of/void-memory-01-reconstruct-face-held.webp" width="900" height="1125" alt="Making VOID: a face held by thousands of warm points of light" />
-              <img class="blog-card__slide" src="Images/VOID/making-of/void-genesis-ring-of-fire.webp" width="1600" height="1000" alt="" loading="lazy" />
-              <img class="blog-card__slide" src="Images/VOID/making-of/void-4d-walker-echo.webp" width="1200" height="960" alt="" loading="lazy" />
-            </div>
+            <video
+              class="blog-card__film"
+              muted
+              loop
+              playsinline
+              preload="none"
+              width="540"
+              height="960"
+              poster="Images/VOID/making-of/void-first-minute-9x16-poster.webp"
+              aria-label="Making VOID: a freckled face forms from a swarm of particles, dissolves into beads and returns"
+            >
+              <source src="Images/VOID/making-of/void-first-minute-9x16.mp4" type="video/mp4" />
+            </video>
           </div>
           <div class="blog-card__body">
             <span class="blog-card__eyebrow">Particle systems / particle life / WebGPU</span>
@@ -348,6 +356,7 @@
     </footer>
 
     <script src="js/site-nav.js"></script>
+    <script src="js/inline-video.js"></script>
     <script src="js/blog-preview.js"></script>
   </body>
 </html>
