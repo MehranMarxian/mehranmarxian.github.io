@@ -1,72 +1,936 @@
-/* Making VOID: the live figures of the making-of post.
+/* Making VOID: the story of the page. One swarm (js/void-swarm.js) behind the
+   whole article; scrolling walks it from shape to shape. A few small
+   simulations (a flock, three species, a ring of fire, a walking body) lead
+   it where a single still shape would not do.
 
-   Small, dependency-free sketches of the ideas VOID is built on, written for
-   this page (none of VOID's own code is used here):
-
-     hero      a face remembered by a swarm, cycling through VOID's five
-               memory states with the blend and strength values VOID itself uses
-     emitter   a ring of fire with lifetimes, after Reeves' Genesis Effect
-     boids     Reynolds' three rules, each one switchable
-     life      particle life: three species and an editable 3x3 matrix
-     grid      why a spatial grid makes neighbour search affordable
-     sample    a photograph sampled into targets, with stable seeds
-
-   Every figure runs only while it is on screen and the tab is visible, has
-   its own pause button, and under prefers-reduced-motion shows a still with
-   a play button instead of starting by itself. */
+   Everything here is a sketch written for this post; none of VOID's own code
+   is used. With reduced motion the swarm stands still and changes scene
+   without flying; without WebGL2 every scene shows a still instead. */
 (function () {
   "use strict";
 
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var TAU = Math.PI * 2;
-  var INK = "241,240,236";
-  var SPECIES = ["255,138,76", "127,209,255", "233,222,190"]; // ember, ice, bone
+  var doc = document.documentElement;
+  var canvas = document.getElementById("swarm");
+  if (!canvas || !window.Swarm || !window.Shapes) {
+    doc.classList.add("no-gl");
+    return;
+  }
+  var Shapes = window.Shapes;
+  var rand = window.Swarm.random(2026);
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function mulberry32(seed) {
-    var a = seed >>> 0;
-    return function () {
-      a = (a + 0x6d2b79f5) >>> 0;
-      var t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  var DIST = 3.6;
+  var REF_DENSITY = 220000 / (3.6 * 3.6);
+  // vw, vh: the canvas (the large viewport, steady while a URL bar comes and
+  // goes). page: the visible height, which only the scroll position needs.
+  var vw = canvas.clientWidth || window.innerWidth;
+  var vh = canvas.clientHeight || window.innerHeight;
+  var page = window.innerHeight;
+  var aspect = vw / vh;
+  var narrow = aspect < 0.85;
+  var small = Math.min(vw, vh) < 700;
+  var N = small ? 90000 : 220000;
+  var maxDpr = small ? 1.6 : 1.75;
+
+  var swarm;
+  try {
+    swarm = new window.Swarm(canvas, { count: N, dprMax: maxDpr });
+  } catch (err) {
+    doc.classList.add("no-gl");
+    return;
+  }
+
+  /* ----------------------------------------------------------- helpers -- */
+
+  function clamp(v, a, b) {
+    return v < a ? a : v > b ? b : v;
+  }
+  function smooth(v) {
+    v = clamp(v, 0, 1);
+    return v * v * (3 - 2 * v);
+  }
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+  function $(sel, ctx) {
+    return (ctx || document).querySelector(sel);
+  }
+  function $$(sel, ctx) {
+    return Array.prototype.slice.call((ctx || document).querySelectorAll(sel));
+  }
+
+  // Put a box of half-width bw, half-height bh inside a region of the screen
+  // (centre cx, cy and half-size rw, rh, all in clip units).
+  function fit(bw, bh, cx, cy, rw, rh) {
+    return { focal: Math.min((rh * DIST) / bh, (rw * DIST * aspect) / bw), sx: cx, sy: cy };
+  }
+
+  // Brightness that stays the same whatever the size the swarm is drawn at.
+  function gain(focal, size) {
+    // grains are held at a pixel or more (see the renderer), which adds light
+    var grain = ((size || 1.5) * (swarm.h || vh)) / 900;
+    var held = Math.max(1, 1.45 / grain);
+    var density = (N * held * held) / (focal * focal);
+    return clamp(Math.pow(REF_DENSITY / density, 0.8), 0.4, 2.2);
+  }
+
+  /* -------------------------------------------------------------- sims -- */
+
+  var CAP = 4096;
+
+  function leadSet() {
+    return { pos: new Float32Array(CAP * 4), col: new Uint8Array(CAP * 4), n: 0 };
+  }
+
+  function lead(set, i, x, y, vx, vy, c, a) {
+    var p = set.pos;
+    var q = set.col;
+    p[i * 4] = x;
+    p[i * 4 + 1] = y;
+    p[i * 4 + 2] = vx;
+    p[i * 4 + 3] = vy;
+    q[i * 4] = c[0];
+    q[i * 4 + 1] = c[1];
+    q[i * 4 + 2] = c[2];
+    q[i * 4 + 3] = a < 0 ? 0 : a > 1 ? 255 : a * 255;
+  }
+
+  var SPECIES = [Shapes.EMBER, Shapes.ICE, Shapes.PALE];
+
+  // Neighbour search over flat arrays: sort into cells, look at nine of them.
+  function Cells(n) {
+    this.items = new Int32Array(n);
+    this.of = new Int32Array(n);
+    this.start = new Int32Array(1);
+    this.fill = new Int32Array(1);
+  }
+  Cells.prototype.build = function (x, y, n, minX, minY, size, gx, gy) {
+    var total = gx * gy;
+    if (this.start.length !== total + 1) {
+      this.start = new Int32Array(total + 1);
+      this.fill = new Int32Array(total);
+    }
+    var start = this.start;
+    start.fill(0);
+    var i, c;
+    for (i = 0; i < n; i++) {
+      var cx = ((x[i] - minX) / size) | 0;
+      var cy = ((y[i] - minY) / size) | 0;
+      cx = cx < 0 ? 0 : cx >= gx ? gx - 1 : cx;
+      cy = cy < 0 ? 0 : cy >= gy ? gy - 1 : cy;
+      c = cy * gx + cx;
+      this.of[i] = c;
+      start[c + 1]++;
+    }
+    for (c = 0; c < total; c++) start[c + 1] += start[c];
+    this.fill.set(start.subarray(0, total));
+    for (i = 0; i < n; i++) this.items[this.fill[this.of[i]]++] = i;
+  };
+
+  // Three rules, each one switchable.
+  function Flock() {
+    var n = narrow ? 800 : 1500;
+    var x = new Float32Array(n), y = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n);
+    var rules = { separation: true, alignment: true, cohesion: true };
+    var t = 0;
+    var cells = new Cells(n);
+    var set = leadSet();
+    set.n = n;
+    var W = aspect;
+    for (var i = 0; i < n; i++) {
+      x[i] = (rand() * 2 - 1) * W;
+      y[i] = rand() * 2 - 1;
+      var a = rand() * Math.PI * 2;
+      vx[i] = Math.cos(a) * 0.4;
+      vy[i] = Math.sin(a) * 0.4;
+    }
+    function step(dt) {
+      W = aspect;
+      t += dt;
+      // a place the flock keeps returning to, and turns about
+      var hx = (narrow ? 0 : W * 0.3) + Math.sin(t * 0.34) * W * (narrow ? 0.35 : 0.3);
+      var hy = (narrow ? 0.28 : 0.08) + Math.sin(t * 0.47 + 1) * 0.34;
+      var view = 0.13, view2 = view * view, near2 = 0.045 * 0.045;
+      var gx = Math.ceil((2 * W) / view), gy = Math.ceil(2 / view);
+      cells.build(x, y, n, -W, -1, view, gx, gy);
+      for (var i = 0; i < n; i++) {
+        var sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0, count = 0;
+        var ci = ((x[i] + W) / view) | 0, cj = ((y[i] + 1) / view) | 0;
+        for (var oy = -1; oy <= 1; oy++) {
+          var yy = cj + oy;
+          if (yy < 0 || yy >= gy) continue;
+          for (var ox = -1; ox <= 1; ox++) {
+            var xx = ci + ox;
+            if (xx < 0 || xx >= gx) continue;
+            var cell = yy * gx + xx;
+            for (var k = cells.start[cell], end = cells.start[cell + 1]; k < end; k++) {
+              var j = cells.items[k];
+              if (j === i) continue;
+              var dx = x[j] - x[i], dy = y[j] - y[i];
+              var d2 = dx * dx + dy * dy;
+              if (d2 > view2) continue;
+              if (d2 < near2) { sx -= dx; sy -= dy; }
+              ax += vx[j]; ay += vy[j];
+              cx += dx; cy += dy;
+              count++;
+            }
+          }
+        }
+        if (rules.separation) { vx[i] += sx * 18 * dt; vy[i] += sy * 18 * dt; }
+        if (count) {
+          if (rules.alignment) { vx[i] += (ax / count - vx[i]) * 4.2 * dt; vy[i] += (ay / count - vy[i]) * 4.2 * dt; }
+          if (rules.cohesion) { vx[i] += (cx / count) * 5 * dt; vy[i] += (cy / count) * 5 * dt; }
+        }
+        var ox2 = hx - x[i], oy2 = hy - y[i];
+        var far = Math.sqrt(ox2 * ox2 + oy2 * oy2) + 0.25;
+        vx[i] += (ox2 * 0.4 - (oy2 / far) * 0.2) * dt + (rand() - 0.5) * 2.4 * dt;
+        vy[i] += (oy2 * 0.4 + (ox2 / far) * 0.2) * dt + (rand() - 0.5) * 2.4 * dt;
+        var sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) || 1e-6;
+        var lim = sp > 0.62 ? 0.62 / sp : sp < 0.26 ? 0.26 / sp : 1;
+        vx[i] *= lim; vy[i] *= lim;
+      }
+      var wx = W + 0.05;
+      for (i = 0; i < n; i++) {
+        x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+        if (x[i] > wx) x[i] -= 2 * wx; else if (x[i] < -wx) x[i] += 2 * wx;
+        if (y[i] > 1.05) y[i] -= 2.1; else if (y[i] < -1.05) y[i] += 2.1;
+      }
+    }
+    function write() {
+      for (var i = 0; i < n; i++) lead(set, i, x[i], y[i], vx[i], vy[i], i % 17 === 0 ? Shapes.EMBER : Shapes.BONE, 0.85);
+    }
+    return { set: set, step: step, write: write, rules: rules };
+  }
+
+  var PRESETS = {
+    chase: [0.5, 1, -1, -1, 0.5, 1, 1, -1, 0.5],
+    kin: [1, -0.5, -0.5, -0.5, 1, -0.5, -0.5, -0.5, 1],
+    cells: [-0.5, 1, 0.5, 0.5, -0.5, 1, 1, 0.5, -0.5]
+  };
+
+  // Particle life: three species and a 3x3 matrix of who likes whom.
+  function Life() {
+    var n = narrow ? 520 : 1700;
+    var x = new Float32Array(n), y = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n);
+    var sp = new Uint8Array(n);
+    var matrix = PRESETS.chase.slice();
+    var cells = new Cells(n);
+    var set = leadSet();
+    set.n = n;
+    var W = aspect;
+    function seed() {
+      for (var i = 0; i < n; i++) {
+        x[i] = (rand() * 2 - 1) * W;
+        y[i] = rand() * 2 - 1;
+        vx[i] = vy[i] = 0;
+        sp[i] = i % 3;
+      }
+    }
+    seed();
+    function step(dt) {
+      W = aspect;
+      var rMax = 0.17;
+      var gx = Math.max(3, Math.floor((2 * W) / rMax)), gy = Math.floor(2 / rMax);
+      var cw = (2 * W) / gx, ch = 2 / gy;
+      var i, k;
+      // the grid wraps, so cells are addressed modulo
+      var of = cells.of;
+      var total = gx * gy;
+      if (cells.start.length !== total + 1) { cells.start = new Int32Array(total + 1); cells.fill = new Int32Array(total); }
+      var start = cells.start;
+      start.fill(0);
+      for (i = 0; i < n; i++) {
+        var a = Math.min(gx - 1, Math.max(0, ((x[i] + W) / cw) | 0));
+        var b = Math.min(gy - 1, Math.max(0, ((y[i] + 1) / ch) | 0));
+        of[i] = b * gx + a;
+        start[of[i] + 1]++;
+      }
+      for (i = 0; i < total; i++) start[i + 1] += start[i];
+      cells.fill.set(start.subarray(0, total));
+      for (i = 0; i < n; i++) cells.items[cells.fill[of[i]]++] = i;
+
+      var friction = Math.pow(0.5, dt / 0.04);
+      var beta = 0.3;
+      for (i = 0; i < n; i++) {
+        var xi = x[i], yi = y[i], row = sp[i] * 3, fx = 0, fy = 0;
+        var cx = of[i] % gx, cy = (of[i] / gx) | 0;
+        for (var oy = -1; oy <= 1; oy++) {
+          for (var ox = -1; ox <= 1; ox++) {
+            var cell = ((cy + oy + gy) % gy) * gx + ((cx + ox + gx) % gx);
+            for (k = start[cell]; k < start[cell + 1]; k++) {
+              var j = cells.items[k];
+              if (j === i) continue;
+              var dx = x[j] - xi, dy = y[j] - yi;
+              if (dx > W) dx -= 2 * W; else if (dx < -W) dx += 2 * W;
+              if (dy > 1) dy -= 2; else if (dy < -1) dy += 2;
+              var r = Math.sqrt(dx * dx + dy * dy);
+              if (r <= 0 || r >= rMax) continue;
+              var q = r / rMax;
+              var f = q < beta ? q / beta - 1 : matrix[row + sp[j]] * (1 - Math.abs(2 * q - 1 - beta) / (1 - beta));
+              fx += (dx / r) * f;
+              fy += (dy / r) * f;
+            }
+          }
+        }
+        vx[i] = vx[i] * friction + fx * rMax * 9 * dt;
+        vy[i] = vy[i] * friction + fy * rMax * 9 * dt;
+      }
+      for (i = 0; i < n; i++) {
+        x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+        if (x[i] > W) x[i] -= 2 * W; else if (x[i] < -W) x[i] += 2 * W;
+        if (y[i] > 1) y[i] -= 2; else if (y[i] < -1) y[i] += 2;
+      }
+    }
+    function write() {
+      for (var i = 0; i < n; i++) lead(set, i, x[i], y[i], 0, 0, SPECIES[sp[i]], 0.9);
+    }
+    return { set: set, step: step, write: write, matrix: matrix, seed: seed };
+  }
+
+  // Emitters on a ring, each spark born bright, ageing, going out (Reeves).
+  function Fire() {
+    var n = narrow ? 1000 : 2000;
+    var x = new Float32Array(n), y = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n);
+    var age = new Float32Array(n), life = new Float32Array(n);
+    var set = leadSet();
+    set.n = n;
+    var t = 0, head = 0;
+    var HOT = [255, 244, 214], AMBER = [255, 162, 70], RED = [225, 78, 40];
+    life.fill(0);
+    function step(dt) {
+      t += dt;
+      var reach = Math.min(1.15, aspect * 0.66);
+      var spawn = Math.round(n * dt * 0.95);
+      for (var s = 0; s < spawn; s++) {
+        var i = head;
+        head = (head + 1) % n;
+        var a = rand() * Math.PI * 2;
+        // one of three wavefronts, each sweeping outward and starting again
+        var front = (t / 6.5 + (s % 3) / 3) % 1;
+        var rr = (0.16 + Math.pow(front, 0.8) * (reach - 0.16)) * (0.98 + rand() * 0.04);
+        x[i] = Math.cos(a) * rr;
+        y[i] = -0.3 + Math.sin(a) * rr * 0.34;
+        vx[i] = Math.cos(a) * (0.02 + rand() * 0.07);
+        vy[i] = 0.08 + rand() * 0.34;
+        age[i] = 0;
+        life[i] = 0.45 + rand() * 1.0;
+      }
+      for (var j = 0; j < n; j++) {
+        if (age[j] >= life[j]) continue;
+        age[j] += dt;
+        vy[j] -= 0.1 * dt;
+        x[j] += vx[j] * dt;
+        y[j] += vy[j] * dt;
+      }
+    }
+    function write() {
+      for (var i = 0; i < n; i++) {
+        if (age[i] >= life[i]) { lead(set, i, 9, 9, 0, 0, RED, 0); continue; }
+        var a = age[i] / life[i];
+        lead(set, i, x[i], y[i], vx[i], vy[i], a < 0.2 ? HOT : a < 0.6 ? AMBER : RED, 1 - a * 0.85);
+      }
+    }
+    return { set: set, step: step, write: write };
+  }
+
+  // Points drifting over a grid, and a probe that only asks nine cells.
+  function Drift() {
+    var n = narrow ? 420 : 900;
+    var x = new Float32Array(n), y = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n);
+    var set = leadSet();
+    set.n = n;
+    var t = 0;
+    var probe = { x: 0, y: 0, last: -9 };
+    var stats = { checked: 0, near: 0, lines: [], n: n, R: 0.22 };
+    for (var i = 0; i < n; i++) {
+      x[i] = (rand() * 2 - 1) * aspect;
+      y[i] = rand() * 2 - 1;
+      var a = rand() * Math.PI * 2, s = 0.012 + rand() * 0.04;
+      vx[i] = Math.cos(a) * s;
+      vy[i] = Math.sin(a) * s;
+    }
+    function step(dt) {
+      t += dt;
+      for (var i = 0; i < n; i++) {
+        x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+        if (x[i] > aspect) x[i] -= 2 * aspect; else if (x[i] < -aspect) x[i] += 2 * aspect;
+        if (y[i] > 1) y[i] -= 2; else if (y[i] < -1) y[i] += 2;
+      }
+      if (t - probe.last > 3.5) {
+        probe.x = Math.sin(t * 0.3) * aspect * (narrow ? 0.4 : 0.55) + (narrow ? 0 : aspect * 0.18);
+        probe.y = Math.sin(t * 0.47 + 1) * 0.55 + (narrow ? 0.3 : 0.05);
+      }
+    }
+    function write() {
+      var R = stats.R;
+      var pcx = Math.floor((probe.x + aspect) / R), pcy = Math.floor((probe.y + 1) / R);
+      var checked = 0, near = 0;
+      stats.lines.length = 0;
+      for (var i = 0; i < n; i++) {
+        var cand = Math.abs(Math.floor((x[i] + aspect) / R) - pcx) <= 1 && Math.abs(Math.floor((y[i] + 1) / R) - pcy) <= 1;
+        var c = Shapes.BONE, a = 0.3;
+        if (cand) {
+          checked++;
+          a = 0.8;
+          var dx = x[i] - probe.x, dy = y[i] - probe.y;
+          if (dx * dx + dy * dy < R * R) {
+            near++;
+            c = Shapes.EMBER;
+            a = 1;
+            stats.lines.push(x[i], y[i]);
+          }
+        }
+        lead(set, i, x[i], y[i], 0, 0, c, a);
+      }
+      stats.checked = checked;
+      stats.near = near;
+    }
+    return { set: set, step: step, write: write, probe: probe, stats: stats, now: function () { return t; } };
+  }
+
+  // A walking figure built from a skeleton, and the past it trails.
+  function Walker() {
+    var n = narrow ? 2200 : 4000;
+    var set = leadSet();
+    set.n = n;
+    var mode = "echo";
+    var phase = 0;
+    // [from joint, to joint, radius from, radius to, share of leaders]
+    var PARTS = [
+      ["hip", "neck", 0.08, 0.112, 0.2], ["head", "head", 0.095, 0.095, 0.09], ["neck", "head", 0.038, 0.038, 0.02],
+      ["hip", "kneeL", 0.074, 0.048, 0.13], ["kneeL", "footL", 0.048, 0.03, 0.11], ["footL", "toeL", 0.03, 0.02, 0.025],
+      ["hip", "kneeR", 0.074, 0.048, 0.13], ["kneeR", "footR", 0.048, 0.03, 0.11], ["footR", "toeR", 0.03, 0.02, 0.025],
+      ["shoulder", "elbowL", 0.048, 0.034, 0.05], ["elbowL", "handL", 0.034, 0.022, 0.05],
+      ["shoulder", "elbowR", 0.048, 0.034, 0.05], ["elbowR", "handR", 0.034, 0.022, 0.05]
+    ];
+    var total = PARTS.reduce(function (t, p) { return t + p[4]; }, 0);
+    var parts = new Uint8Array(n), u = new Float32Array(n), v = new Float32Array(n), slot = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var r = rand() * total, k = 0;
+      while (r > PARTS[k][4] && k < PARTS.length - 1) r -= PARTS[k++][4];
+      parts[i] = k;
+      u[i] = rand();
+      var th = rand() * Math.PI * 2, rr = Math.sqrt(rand());
+      v[i] = Math.cos(th) * rr;
+      // the outline carries more of the figure than the inside
+      if (rand() < 0.45) v[i] = v[i] < 0 ? -0.92 - rand() * 0.1 : 0.92 + rand() * 0.1;
+      slot[i] = rand();
+    }
+    function joints(p) {
+      var J = {};
+      var bob = 0.028 * Math.abs(Math.cos(p));
+      J.hip = [0, -0.02 + bob];
+      J.neck = [0.055, 0.46 + bob];
+      J.shoulder = [0.045, 0.41 + bob];
+      J.head = [0.09, 0.62 + bob];
+      [["L", 0], ["R", Math.PI]].forEach(function (side) {
+        var s = side[1];
+        var th = 0.52 * Math.sin(p + s);
+        var bend = 1.05 * Math.max(0, Math.cos(p + s));
+        var knee = [J.hip[0] + 0.4 * Math.sin(th), J.hip[1] - 0.4 * Math.cos(th)];
+        var foot = [knee[0] + 0.4 * Math.sin(th - bend), knee[1] - 0.4 * Math.cos(th - bend)];
+        J["knee" + side[0]] = knee;
+        J["foot" + side[0]] = foot;
+        J["toe" + side[0]] = [foot[0] + 0.1 * Math.cos(th - bend), foot[1] + 0.1 * Math.sin(th - bend)];
+        var up = -0.42 * Math.sin(p + s);
+        var elbow = [J.shoulder[0] + 0.26 * Math.sin(up), J.shoulder[1] - 0.26 * Math.cos(up)];
+        var fold = up + 0.25 + 0.3 * Math.max(0, -Math.sin(p + s));
+        J["elbow" + side[0]] = elbow;
+        J["hand" + side[0]] = [elbow[0] + 0.24 * Math.sin(fold), elbow[1] - 0.24 * Math.cos(fold)];
+      });
+      return J;
+    }
+    var POSES = { now: 1, echo: 5, sculpt: 7 };
+    function write() {
+      var count = POSES[mode], cache = [], k;
+      for (k = 0; k < count; k++) {
+        var p = mode === "sculpt" ? phase * 0.25 + k * 0.9 : phase - k * 0.5;
+        cache.push(joints(p));
+      }
+      for (var i = 0; i < n; i++) {
+        var pose = 0;
+        if (mode === "echo") pose = slot[i] < 0.52 ? 0 : 1 + Math.min(3, ((slot[i] - 0.52) / 0.12) | 0);
+        else if (mode === "sculpt") pose = Math.min(6, (slot[i] * 7) | 0);
+        var J = cache[pose];
+        var part = PARTS[parts[i]];
+        var a = J[part[0]], b = J[part[1]];
+        var x, y;
+        var rad = lerp(part[2], part[3], u[i]);
+        if (parts[i] === 1) {
+          var ang = u[i] * Math.PI * 2;
+          x = a[0] + Math.cos(ang) * part[2] * Math.abs(v[i]);
+          y = a[1] + Math.sin(ang) * part[2] * 1.18 * Math.abs(v[i]);
+        } else {
+          var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1;
+          x = a[0] + dx * u[i] - (dy / len) * rad * v[i];
+          y = a[1] + dy * u[i] + (dx / len) * rad * v[i];
+        }
+        var far = parts[i] >= 6 && parts[i] <= 8 || parts[i] >= 11 ? 0.55 : 1;
+        var ink = 0.9 * far, col = Shapes.BONE;
+        if (mode === "echo") {
+          x += 0.55 - pose * 0.34 - pose * pose * 0.018 * Math.abs(v[i]) * (1 + slot[i] * 2);
+          y += pose * pose * 0.011 * Math.sin(u[i] * 37 + slot[i] * 61);
+          x += pose * 0.045 * Math.sin(u[i] * 53 + slot[i] * 29);
+          ink *= 1 - pose * 0.19;
+          if (pose > 1) col = Shapes.EMBER;
+        } else if (mode === "sculpt") {
+          x += -1.26 + pose * 0.42;
+          ink *= 0.22 + 0.13 * pose;
+        }
+        lead(set, i, x * 1.0, y * 1.0 + 0.0, 0, 0, col, ink);
+      }
+    }
+    return {
+      set: set,
+      step: function (dt) { phase += dt * 3.3; },
+      write: write,
+      setMode: function (m) { mode = m; },
+      mode: function () { return mode; }
     };
   }
 
-  function smoothstep(x) {
-    x = x < 0 ? 0 : x > 1 ? 1 : x;
-    return x * x * (3 - 2 * x);
+  var sims = {};
+  var MAKE = { flock: Flock, life: Life, fire: Fire, drift: Drift, walker: Walker };
+  var WARM = { flock: 180, life: 260, fire: 120, drift: 1, walker: 1 };
+
+  function upload(name) {
+    var s = sims[name];
+    s.write();
+    swarm.leaders(name, s.set.pos, s.set.col, s.set.n);
   }
 
-  // Particle life's force kernel: repel when too close, then a tent of
-  // attraction (or repulsion) scaled by the matrix entry. r is distance/reach.
-  function lifeKernel(r, a) {
-    var beta = 0.3;
-    if (r < beta) return r / beta - 1;
-    if (r < 1) return a * (1 - Math.abs(2 * r - 1 - beta) / (1 - beta));
-    return 0;
+  function warm(name) {
+    var s = sims[name];
+    var from = performance.now();
+    while (s.cold > 0 && performance.now() - from < 10) {
+      s.step(1 / 60);
+      s.cold--;
+    }
+    upload(name);
+    if (s.cold > 0) setTimeout(function () { warm(name); }, 24);
+    else wake();
   }
 
-  /* ---------------------------------------------------------- the loop -- */
+  function sim(name) {
+    if (!sims[name]) {
+      sims[name] = MAKE[name]();
+      sims[name].cold = WARM[name];
+      warm(name);
+    }
+    return sims[name];
+  }
 
-  var demos = [];
-  var raf = 0;
+  /* ------------------------------------------------------------ scenes -- */
+
+  // A side of a pose: a still shape, or a cloud led by a simulation.
+  function still(shape) {
+    return { shape: shape, lead: null, rad: [0.02, 0], alpha: 1 };
+  }
+  function led(name, radius, stretch, alpha) {
+    return { shape: "cloud", lead: name, rad: [radius, stretch], alpha: alpha };
+  }
+
+  var state = { form: "tone", line: 0, yaw: 0, pitch: 0 };
+
+  function heroCam() {
+    return narrow ? fit(0.82, 0.96, 0, 0.34, 0.98, 0.58) : fit(0.82, 0.95, 0.36, -0.07, 0.56, 0.85);
+  }
+
+  function pose(a, b, m, cam, extra) {
+    var p = {
+      from: a, to: b, m: m, focal: cam.focal, sx: cam.sx, sy: cam.sy, yaw: 0, pitch: 0,
+      exposure: 1.3, size: 1.5, bloom: 0.18, trail: 0, count: N, scatter: 0.55, drift: 1, dof: 0.45, focus: DIST
+    };
+    for (var k in extra) p[k] = extra[k];
+    return p;
+  }
+
+  var SCENES = {
+    hero: function (p, t) {
+      var cam = heroCam();
+      var face = still("face");
+      return pose(face, face, 0, cam, {
+        yaw: 0.26 + Math.sin(t * 0.16) * 0.1 + state.yaw * 0.16,
+        pitch: state.pitch * 0.07,
+        exposure: 1.3 * gain(cam.focal)
+      });
+    },
+    crowd: function (p, t) {
+      var cam = heroCam();
+      var zoom = lerp(1.55, 2.9, smooth(p));
+      var focal = cam.focal * zoom;
+      var P = [-0.2, 0.16];
+      var T = narrow ? [0.06, 0.34] : [0.3, 0.06];
+      var face = still("face");
+      return pose(face, face, 0, { focal: focal, sx: T[0] - (P[0] * focal) / (DIST * aspect), sy: T[1] - (P[1] * focal) / DIST }, {
+        yaw: 0.16 + state.yaw * 0.1, pitch: state.pitch * 0.05,
+        exposure: 1.9 * gain(cam.focal, 1.9), size: 1.9, dof: 1.1, focus: DIST - 0.3
+      });
+    },
+    forget: function (p) {
+      var m = smooth((p - 0.06) / 0.82);
+      var a = heroCam();
+      var b = narrow ? fit(1.7, 1.1, 0, 0.3, 1.25, 0.6) : fit(1.7, 1.1, 0.2, 0, 0.95, 1.0);
+      return pose(still("face"), still("dust"), m, { focal: lerp(a.focal, b.focal, m), sx: lerp(a.sx, b.sx, m), sy: lerp(a.sy, b.sy, m) }, {
+        yaw: 0.26 + m * 0.3, scatter: 0.6, trail: 0.45 * Math.sin(m * Math.PI), exposure: 1.3 * gain(lerp(a.focal, b.focal, m))
+      });
+    },
+    remember: function (p) {
+      var cam = heroCam();
+      var back = smooth(p / 0.42);
+      var few = 3000;
+      var count;
+      if (p < 0.55) count = N * Math.pow(few / N, smooth(p / 0.26));
+      else count = few * Math.pow(N / few, smooth((p - 0.55) / 0.36));
+      var sparse = Math.log(N / count) / Math.log(N / few);
+      var target = state.line > 0.5 ? "line" : "face";
+      var a, b, m;
+      if (p < 0.42) { a = still("dust"); b = still(target); m = back; }
+      else { a = still("face"); b = still(ready.line ? "line" : "face"); m = state.line; }
+      var spread = narrow ? fit(1.7, 1.1, 0, 0.3, 1.25, 0.6) : fit(1.7, 1.1, 0.2, 0, 0.95, 1.0);
+      var f = lerp(spread.focal, cam.focal, back);
+      return pose(a, b, m, { focal: f, sx: lerp(spread.sx, cam.sx, back), sy: lerp(spread.sy, cam.sy, back) }, {
+        yaw: lerp(0.56, 0.2, back), count: count, size: lerp(1.5, 3.4, sparse),
+        exposure: 1.3 * gain(f) * Math.pow(N / count, 0.5), scatter: 0.45
+      });
+    },
+    particle: function () {
+      var cam = narrow ? fit(0.88, 1.0, 0.02, 0.36, 0.92, 0.52) : fit(1.3, 0.85, 0.48, 0.03, 0.5, 0.74);
+      var o = still("orbs");
+      return pose(o, o, 0, cam, { exposure: 1.5 * gain(cam.focal, 1.8), size: 1.8 });
+    },
+    fire: function () {
+      var s = led("fire", 0.011, 3, narrow ? 0.85 : 0.6);
+      return pose(s, s, 0, { focal: DIST, sx: narrow ? 0 : 0.34, sy: narrow ? 0.52 : 0.2 }, { trail: 0.55, exposure: 1.7, size: 1.6, bloom: 0.35, drift: 0.4, scatter: 0.35 });
+    },
+    flock: function () {
+      var s = led("flock", 0.0058, 1.7, narrow ? 0.46 : 0.38);
+      return pose(s, s, 0, { focal: DIST, sx: 0, sy: 0 }, { trail: 0.52, exposure: 1.5, size: 1.4, bloom: 0.3, drift: 0.2, scatter: 0.35 });
+    },
+    species: function () {
+      var s = led("life", narrow ? 0.012 : 0.017, 0, narrow ? 0.4 : 0.36);
+      return pose(s, s, 0, { focal: DIST, sx: 0, sy: 0 }, { trail: 0.45, exposure: 1.5, size: 1.7, bloom: 0.34, drift: 0.2, scatter: 0.35 });
+    },
+    grid: function () {
+      var s = led("drift", 0.007, 0, narrow ? 0.26 : 0.18);
+      return pose(s, s, 0, { focal: DIST, sx: 0, sy: 0 }, { exposure: 1.3, size: 1.6, drift: 0.2, scatter: 0.35 });
+    },
+    body: function () {
+      var cam = narrow ? fit(1.15, 1.0, 0, 0.3, 0.98, 0.58) : fit(1.45, 0.92, 0.22, 0.02, 0.74, 0.9);
+      var s = led("walker", 0.012, 0, narrow ? 0.36 : 0.26);
+      return pose(s, s, 0, cam, { trail: 0, exposure: 1.35, size: 1.5, bloom: 0.25, drift: 0.2, scatter: 0.35 });
+    },
+    hood: function (p, t) {
+      var cam = narrow ? fit(1.36, 0.45, 0, 0.36, 0.96, 0.42) : fit(1.36, 0.5, 0, 0.22, 0.92, 0.6);
+      var w = still("word");
+      return pose(w, w, 0, cam, { yaw: Math.sin(t * 0.2) * 0.1 + state.yaw * 0.1, exposure: 1.1 * gain(cam.focal), size: 1.5 });
+    },
+    pocket: function (p, t) {
+      var cam = narrow ? fit(0.62, 1.1, 0, 0.32, 0.6, 0.6) : fit(0.62, 1.1, 0.4, 0, 0.5, 0.88);
+      var s = still("pocket");
+      return pose(s, s, 0, cam, { yaw: Math.sin(t * 0.3) * 0.28 + state.yaw * 0.12, exposure: 1.25 * gain(cam.focal), size: 1.5 });
+    },
+    weather: function (p, t) {
+      var cam = narrow ? fit(0.82, 0.96, 0, 0.3, 0.98, 0.62) : fit(0.82, 0.95, 0, 0.14, 0.9, 0.82);
+      var face = still("face");
+      return pose(face, face, 0, cam, {
+        yaw: Math.sin(t * 0.22) * 0.34 + state.yaw * 0.14, pitch: state.pitch * 0.06, exposure: 1.3 * gain(cam.focal)
+      });
+    }
+  };
+
+  var sections = $$("[data-scene]");
+  var list = sections.map(function (el) {
+    return { el: el, name: el.getAttribute("data-scene"), cap: $(".cap", el), p: 0, tr: 0 };
+  });
+
+  // Where the page stands: which scene is arriving, and how far along.
+  function measure() {
+    var k = 0;
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].el.getBoundingClientRect();
+      var s = list[i];
+      s.tr = i === 0 ? 1 : clamp((page - r.top) / (page * 0.9), 0, 1);
+      s.p = clamp(-r.top / Math.max(1, r.height - page), 0, 1);
+      if (s.tr > 0) k = i;
+    }
+    return k;
+  }
+
+  function endSide(p) { return p.m >= 0.5 ? p.to : p.from; }
+  function startSide(p) { return p.m <= 0.5 ? p.from : p.to; }
+
+  function compose(k, t) {
+    var cur = list[k];
+    var now = SCENES[cur.name](cur.p, t);
+    if (k === 0 || cur.tr >= 1) return { pose: now, k: k, tr: 1 };
+    var prev = list[k - 1];
+    var was = SCENES[prev.name](1, t);
+    var tr = cur.tr;
+    if (reduce) tr = tr < 0.5 ? 0 : 1;
+    var e = smooth(tr);
+    var from = endSide(was), to = startSide(now);
+    var mixed = {
+      from: from, to: to, m: tr,
+      count: Math.exp(lerp(Math.log(was.count), Math.log(now.count), e)),
+      scatter: from.shape === to.shape && !from.lead && !to.lead ? 0.04 : now.scatter
+    };
+    ["focal", "sx", "sy", "yaw", "pitch", "exposure", "size", "bloom", "trail", "drift", "dof", "focus"].forEach(function (key) {
+      mixed[key] = lerp(was[key], now[key], e);
+    });
+    mixed.trail = Math.max(mixed.trail, 0.35 * Math.sin(Math.PI * tr));
+    return { pose: mixed, k: k, tr: tr };
+  }
+
+  /* --------------------------------------------------------- overlays -- */
+
+  // The names under the sixteen orbs, placed where the orbs were drawn.
+  var ORBS = narrow ? { x0: -0.63, dx: 0.42, y0: 0.75, dy: 0.5, r: 0.12 } : { x0: -0.9, dx: 0.6, y0: 0.6, dy: 0.4, r: 0.13 };
+  $$("#orbs-labels [data-cell-at]").forEach(function (el) {
+    var k = +el.getAttribute("data-cell-at");
+    el.setAttribute("data-x", ORBS.x0 + (k % 4) * ORBS.dx);
+    el.setAttribute("data-y", ORBS.y0 - ((k / 4) | 0) * ORBS.dy - ORBS.r - 0.015);
+  });
+  $$("#orbs-labels [data-row-at]").forEach(function (el) {
+    var k = +el.getAttribute("data-row-at");
+    el.setAttribute("data-x", ORBS.x0 - ORBS.r);
+    el.setAttribute("data-y", ORBS.y0 - k * ORBS.dy + ORBS.r + 0.085);
+  });
+
+  var over = document.getElementById("overlay");
+  var og = over ? over.getContext("2d") : null;
+  var orbLabels = $$("#orbs-labels span");
+  var orbBox = document.getElementById("orbs-labels");
+  var gridReadout = $("[data-grid-readout]");
+  var stateReadout = $("[data-state-readout]");
+  var countReadout = $("[data-count-readout]");
+
+  function project(pose, x, y) {
+    return [
+      (((x * pose.focal) / (DIST * aspect) + pose.sx + 1) / 2) * vw,
+      ((1 - ((y * pose.focal) / DIST + pose.sy)) / 2) * vh
+    ];
+  }
+
+  function weight(comp, name) {
+    var a = list[comp.k].name === name ? comp.tr : 0;
+    var b = comp.tr < 1 && comp.k > 0 && list[comp.k - 1].name === name ? 1 - comp.tr : 0;
+    return Math.max(a, b);
+  }
+
+  var gridWasDrawn = false;
+  function drawGrid(comp) {
+    if (!og) return;
+    var w = weight(comp, "grid");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (over.width !== Math.round(vw * dpr) || over.height !== Math.round(vh * dpr)) {
+      over.width = Math.round(vw * dpr);
+      over.height = Math.round(vh * dpr);
+    }
+    if (w <= 0.01 || !sims.drift) {
+      if (gridWasDrawn) og.clearRect(0, 0, over.width, over.height);
+      gridWasDrawn = false;
+      return;
+    }
+    gridWasDrawn = true;
+    var d = sims.drift, R = d.stats.R, p = comp.pose;
+    og.setTransform(dpr, 0, 0, dpr, 0, 0);
+    og.clearRect(0, 0, vw, vh);
+    var alpha = smooth(w * 1.4 - 0.4);
+    var pcx = Math.floor((d.probe.x + aspect) / R), pcy = Math.floor((d.probe.y + 1) / R);
+    var a = project(p, -aspect + (pcx - 1) * R, -1 + (pcy + 2) * R);
+    var b = project(p, -aspect + (pcx + 2) * R, -1 + (pcy - 1) * R);
+    og.fillStyle = "rgba(241,240,236," + 0.055 * alpha + ")";
+    og.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    og.strokeStyle = "rgba(241,240,236," + 0.11 * alpha + ")";
+    og.lineWidth = 1;
+    og.beginPath();
+    for (var gx = -aspect; gx <= aspect + 1e-6; gx += R) {
+      var x0 = project(p, gx, 1), x1 = project(p, gx, -1);
+      og.moveTo(x0[0], x0[1]);
+      og.lineTo(x1[0], x1[1]);
+    }
+    for (var gy = -1; gy <= 1 + 1e-6; gy += R) {
+      var y0 = project(p, -aspect, gy), y1 = project(p, aspect, gy);
+      og.moveTo(y0[0], y0[1]);
+      og.lineTo(y1[0], y1[1]);
+    }
+    og.stroke();
+    var c = project(p, d.probe.x, d.probe.y);
+    var edge = project(p, d.probe.x + R, d.probe.y);
+    og.strokeStyle = "rgba(241,240,236," + 0.55 * alpha + ")";
+    og.beginPath();
+    og.arc(c[0], c[1], edge[0] - c[0], 0, Math.PI * 2);
+    og.stroke();
+    og.strokeStyle = "rgba(255,126,60," + 0.6 * alpha + ")";
+    og.beginPath();
+    for (var i = 0; i < d.stats.lines.length; i += 2) {
+      var q = project(p, d.stats.lines[i], d.stats.lines[i + 1]);
+      og.moveTo(c[0], c[1]);
+      og.lineTo(q[0], q[1]);
+    }
+    og.stroke();
+    og.fillStyle = "rgba(255,255,255," + alpha + ")";
+    og.beginPath();
+    og.arc(c[0], c[1], 4, 0, Math.PI * 2);
+    og.fill();
+  }
+
+  function drawLabels(comp) {
+    if (!orbBox) return;
+    var w = smooth(weight(comp, "particle") * 2 - 1);
+    orbBox.style.opacity = w;
+    if (w <= 0) return;
+    orbLabels.forEach(function (el) {
+      var q = project(comp.pose, +el.getAttribute("data-x"), +el.getAttribute("data-y"));
+      el.style.transform = "translate(" + q[0].toFixed(1) + "px," + q[1].toFixed(1) + "px)";
+    });
+  }
+
+  var rail = $$(".rail a");
+  var lastActive = -1;
+  var lastStateText = "", lastCountText = "", lastGridText = "";
+
+  function dress(comp) {
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (!s.cap) continue;
+      var next = list[i + 1];
+      var o = (i === 0 ? 1 : smooth(s.tr * 1.8 - 0.8)) * (next ? 1 - smooth(next.tr * 2.2) : 1);
+      if (reduce) o = 1;
+      if (Math.abs(o - s.o) > 0.004 || s.o === undefined) {
+        s.o = o;
+        s.cap.style.opacity = o.toFixed(3);
+        s.cap.classList.toggle("is-away", o < 0.1);
+      }
+    }
+    var active = comp.tr >= 0.5 ? comp.k : comp.k - 1;
+    if (active !== lastActive) {
+      lastActive = active;
+      rail.forEach(function (a, n) {
+        if (n === active) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      });
+    }
+    if (stateReadout && list[comp.k].name === "forget") {
+      var m = smooth((list[comp.k].p - 0.06) / 0.82);
+      var word = m < 0.1 ? "Reconstruct" : m < 0.38 ? "Alive" : m < 0.72 ? "Drift" : "Void";
+      if (word !== lastStateText) stateReadout.textContent = lastStateText = word;
+    }
+    if (countReadout && list[comp.k].name === "remember") {
+      var label = (Math.round(comp.pose.count / 100) * 100).toLocaleString("en-US") + " particles";
+      if (label !== lastCountText) countReadout.textContent = lastCountText = label;
+    }
+    if (gridReadout && sims.drift && weight(comp, "grid") > 0) {
+      var st = sims.drift.stats;
+      var text = st.checked + " asked, not " + st.n;
+      if (text !== lastGridText) gridReadout.textContent = lastGridText = text;
+    }
+  }
+
+  /* -------------------------------------------------------------- loop -- */
+
+  var ready = {};
+  var playing = !reduce;
+  var clock = 4;
   var last = 0;
+  var raf = 0;
+  var pointer = { x: 0, y: 0, at: -9, strength: 0 };
+  var outro = $(".after");
+  // What a slow machine gives up, one rung at a time: resolution first.
+  var RUNGS = [
+    { dpr: maxDpr, share: 1, bloom: 1 },
+    { dpr: 1.25, share: 1, bloom: 1 },
+    { dpr: 1.1, share: 0.75, bloom: 0 },
+    { dpr: 1, share: 0.55, bloom: 0 },
+    { dpr: 0.75, share: 0.4, bloom: 0 }
+  ];
+  var costs = 16, rung = 0, lastDrop = 0;
+
+  var intro = null;
+
+  function sideReady(s) {
+    return s.lead ? ready.cloud : ready[s.shape];
+  }
+
+  function frame(dt) {
+    var k = measure();
+    var comp = compose(k, clock);
+    var p = comp.pose;
+
+    // the first arrival: the dust gathers into the face
+    if (intro !== null) {
+      var arrive = (clock - intro) / 2.6;
+      if (arrive >= 1 || k > 0 || !playing) intro = null;
+      else if (ready.face) {
+        p.from = still("dust");
+        p.to = still("face");
+        p.m = arrive;
+        p.scatter = 0.3;
+        p.trail = 0.4 * Math.sin(Math.PI * arrive);
+      }
+    }
+
+    if (!sideReady(p.from) || !sideReady(p.to)) {
+      // the shape is still being made: show the face meanwhile
+      if (!ready.face) return;
+      p.from = p.to = still("face");
+    }
+
+    var used = {};
+    [p.from, p.to].forEach(function (s) {
+      if (!s.lead || used[s.lead]) return;
+      used[s.lead] = true;
+      var m = sim(s.lead);
+      if (playing) m.step(Math.min(dt, 0.03));
+      m.write();
+      swarm.leaders(s.lead, m.set.pos, m.set.col, m.set.n);
+    });
+
+    var target = state.form === "line" ? 1 : 0;
+    state.line += clamp(target - state.line, -dt * 1.6, dt * 1.6);
+    if (!playing) state.line = target;
+
+    var age = clock - pointer.at;
+    pointer.strength = playing && age < 1.6 ? 1 - age / 1.6 : 0;
+
+    var scale = playing ? 1 : 0;
+    swarm.render({
+      a: p.from.shape, b: p.to.shape, mix: p.from === p.to ? 0 : p.m,
+      leadA: p.from.lead, leadB: p.to.lead, radA: p.from.rad, radB: p.to.rad, alphaA: p.from.alpha, alphaB: p.to.alpha,
+      time: clock, yaw: p.yaw, pitch: p.pitch, dist: DIST, focal: p.focal, sx: p.sx, sy: p.sy,
+      exposure: p.exposure, size: p.size, bloom: p.bloom * RUNGS[rung].bloom, trail: playing ? p.trail : 0,
+      count: p.count * RUNGS[rung].share, scatter: reduce ? 0 : p.scatter, drift: p.drift * scale, dof: p.dof, focus: p.focus,
+      pointer: [pointer.x, pointer.y, pointer.strength]
+    });
+
+    drawGrid(comp);
+    drawLabels(comp);
+    dress(comp);
+    if (!doc.classList.contains("gl-ready")) doc.classList.add("gl-ready");
+  }
+
+  function covered() {
+    return outro && outro.getBoundingClientRect().top <= 0;
+  }
 
   function tick(now) {
     raf = 0;
-    var dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+    var spent = now - last;
+    var dt = Math.min(0.05, Math.max(0.001, spent / 1000));
     last = now;
-    var running = false;
-    for (var i = 0; i < demos.length; i++) {
-      var d = demos[i];
-      if (d.visible && d.playing && !document.hidden && d.ready) {
-        d.step(dt);
-        d.draw();
-        running = true;
-      }
+    if (document.hidden || covered()) return;
+    if (playing) clock += dt;
+    frame(dt);
+    // A long gap is a tab asleep, not a slow frame.
+    if (spent > 0 && spent < 250) costs = costs * 0.93 + spent * 0.07;
+    if (costs > 27 && rung < RUNGS.length - 1 && now - lastDrop > 1800 && clock > 6) {
+      rung++;
+      swarm.dprMax = Math.min(maxDpr, RUNGS[rung].dpr);
+      lastDrop = now;
+      costs = 18;
     }
-    if (running) raf = requestAnimationFrame(tick);
+    if (playing) raf = requestAnimationFrame(tick);
   }
 
   function wake() {
@@ -76,931 +940,167 @@
     }
   }
 
+  window.addEventListener("scroll", wake, { passive: true });
+  window.addEventListener("resize", function () {
+    vw = canvas.clientWidth || window.innerWidth;
+    vh = canvas.clientHeight || window.innerHeight;
+    page = window.innerHeight;
+    aspect = vw / vh;
+    narrow = aspect < 0.85;
+    wake();
+  });
   document.addEventListener("visibilitychange", wake);
 
-  var io =
-    "IntersectionObserver" in window
-      ? new IntersectionObserver(
-          function (entries) {
-            entries.forEach(function (e) {
-              var d = e.target.__vmDemo;
-              if (d) d.visible = e.isIntersecting;
-            });
-            wake();
-          },
-          { rootMargin: "120px 0px" }
-        )
-      : null;
-
-  var ro =
-    "ResizeObserver" in window
-      ? new ResizeObserver(function (entries) {
-          entries.forEach(function (e) {
-            var d = e.target.__vmDemo;
-            if (d && d.resize()) {
-              if (d.ready) d.draw();
-            }
-          });
-        })
-      : null;
-
-  // Wire a figure: canvas sizing, visibility, the play/pause button.
-  function register(d, fig, dprCap) {
-    var canvas = fig.querySelector("canvas");
-    d.fig = fig;
-    d.canvas = canvas;
-    d.ctx = canvas.getContext("2d", { alpha: false });
-    d.visible = !io;
-    d.playing = !reduce;
-    d.w = d.h = 0;
-    d.dpr = 1;
-    d.resize = function () {
-      var w = canvas.clientWidth;
-      var h = canvas.clientHeight;
-      var dpr = Math.min(window.devicePixelRatio || 1, dprCap || 1.5);
-      if (!w || !h || (w === d.w && h === d.h && dpr === d.dpr)) return false;
-      d.w = w;
-      d.h = h;
-      d.dpr = dpr;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      if (d.onResize) d.onResize();
-      return true;
-    };
-    canvas.__vmDemo = d;
-    if (io) io.observe(canvas);
-    if (ro) ro.observe(canvas);
-    else window.addEventListener("resize", function () { if (d.resize() && d.ready) d.draw(); });
-    d.resize();
-
-    var btn = fig.querySelector(".vm-play");
-    if (btn) {
-      var sync = function () {
-        btn.textContent = d.playing ? "Pause" : "Play";
-        btn.setAttribute("aria-pressed", d.playing ? "false" : "true");
-        fig.classList.toggle("is-paused", !d.playing);
-      };
-      btn.addEventListener("click", function () {
-        d.playing = !d.playing;
-        sync();
-        wake();
-      });
-      sync();
+  function point(e) {
+    pointer.x = (e.clientX / vw) * 2 - 1;
+    pointer.y = 1 - (e.clientY / vh) * 2;
+    pointer.at = clock;
+    state.yaw = pointer.x;
+    state.pitch = pointer.y;
+    if (sims.drift) {
+      var x = pointer.x * aspect;
+      var y = pointer.y;
+      sims.drift.probe.x = x;
+      sims.drift.probe.y = y;
+      sims.drift.probe.last = sims.drift.now();
     }
-    demos.push(d);
-    return d;
+    if (!playing) wake();
+  }
+  window.addEventListener("pointermove", point, { passive: true });
+  window.addEventListener("pointerdown", point, { passive: true });
+
+  /* ---------------------------------------------------------- controls -- */
+
+  // A change made while paused shows its consequence as a new still.
+  function settle(name, steps) {
+    var s = sim(name);
+    if (!playing) for (var i = 0; i < steps; i++) s.step(1 / 60);
+    wake();
   }
 
-  // Every figure clears to black and leaves a short afterimage while moving.
-  function fade(d, amount) {
-    var c = d.ctx;
-    c.globalCompositeOperation = "source-over";
-    c.fillStyle = amount >= 1 ? "#000" : "rgba(0,0,0," + amount + ")";
-    c.fillRect(0, 0, d.canvas.width, d.canvas.height);
-  }
-
-  // Draw many small squares in a handful of fills: points are bucketed by
-  // colour and brightness level, and each bucket is one path.
-  var LEVELS = [0.16, 0.28, 0.42, 0.6, 0.8, 1];
-  function Points(capacity, colours) {
-    var nb = colours.length * LEVELS.length;
-    this.colours = colours;
-    this.x = new Float32Array(capacity);
-    this.y = new Float32Array(capacity);
-    this.s = new Float32Array(capacity);
-    this.b = new Uint8Array(capacity);
-    this.n = 0;
-    this.lists = [];
-    this.counts = new Int32Array(nb);
-    for (var i = 0; i < nb; i++) this.lists.push(new Int32Array(capacity));
-  }
-  Points.prototype.clear = function () {
-    this.n = 0;
-    this.counts.fill(0);
-  };
-  Points.prototype.add = function (x, y, size, brightness, colour) {
-    var lv = (brightness * LEVELS.length) | 0;
-    if (lv < 0) return;
-    if (lv >= LEVELS.length) lv = LEVELS.length - 1;
-    var i = this.n++;
-    this.x[i] = x;
-    this.y[i] = y;
-    this.s[i] = size;
-    var bucket = colour * LEVELS.length + lv;
-    this.lists[bucket][this.counts[bucket]++] = i;
-  };
-  Points.prototype.flush = function (c) {
-    c.globalCompositeOperation = "lighter";
-    for (var bucket = 0; bucket < this.counts.length; bucket++) {
-      var count = this.counts[bucket];
-      if (!count) continue;
-      var list = this.lists[bucket];
-      var col = this.colours[(bucket / LEVELS.length) | 0];
-      c.fillStyle = "rgba(" + col + "," + LEVELS[bucket % LEVELS.length] + ")";
-      c.beginPath();
-      for (var k = 0; k < count; k++) {
-        var i = list[k];
-        var s = this.s[i];
-        c.rect(this.x[i] - s * 0.5, this.y[i] - s * 0.5, s, s);
-      }
-      c.fill();
-    }
-    c.globalCompositeOperation = "source-over";
-  };
-
-  /* ------------------------------------------------- source and targets -- */
-
-  // Read a picture into luminance and Sobel edge strength.
-  function readSource(img, size) {
-    var c = document.createElement("canvas");
-    c.width = c.height = size;
-    var x = c.getContext("2d", { willReadFrequently: true });
-    x.drawImage(img, 0, 0, size, size);
-    var data = x.getImageData(0, 0, size, size).data;
-    var lum = new Float32Array(size * size);
-    var edge = new Float32Array(size * size);
-    for (var i = 0; i < lum.length; i++) {
-      lum[i] = (data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114) / 255;
-    }
-    var max = 0;
-    for (var yy = 1; yy < size - 1; yy++) {
-      for (var xx = 1; xx < size - 1; xx++) {
-        var p = yy * size + xx;
-        var gx = lum[p - size + 1] + 2 * lum[p + 1] + lum[p + size + 1] - lum[p - size - 1] - 2 * lum[p - 1] - lum[p + size - 1];
-        var gy = lum[p + size - 1] + 2 * lum[p + size] + lum[p + size + 1] - lum[p - size - 1] - 2 * lum[p - size] - lum[p - size + 1];
-        var g = Math.sqrt(gx * gx + gy * gy);
-        edge[p] = g;
-        if (g > max) max = g;
-      }
-    }
-    if (max > 0) for (var j = 0; j < edge.length; j++) edge[j] /= max;
-    return { lum: lum, edge: edge, size: size };
-  }
-
-  // A weight per pixel, then a running sum to sample from: brighter and edgier
-  // pixels draw more particles. TONE weighs light and edges; LINE keeps only
-  // strong edges. One seeded random sequence, read in order, means the first
-  // n targets are the same for any larger n: density thickens the same memory.
-  function makeSampler(src, form) {
-    var n = src.lum.length;
-    var cdf = new Float32Array(n);
-    var total = 0;
-    for (var i = 0; i < n; i++) {
-      var l = src.lum[i];
-      var e = src.edge[i];
-      var w = form === "line" ? (e > 0.22 ? e * e : 0) : Math.pow(l, 2.4) * 1.4 + (e > 0.18 ? e * 0.3 : 0) + (l > 0.05 ? 0.006 : 0);
-      total += w;
-      cdf[i] = total;
-    }
-    return function (count, seed, out) {
-      var r = mulberry32(seed);
-      var size = src.size;
-      for (var k = 0; k < count; k++) {
-        var u = r() * total;
-        var lo = 0;
-        var hi = n - 1;
-        while (lo < hi) {
-          var mid = (lo + hi) >> 1;
-          if (cdf[mid] < u) lo = mid + 1;
-          else hi = mid;
-        }
-        var px = (lo % size) + r();
-        var py = ((lo / size) | 0) + r();
-        out.x[k] = (px / size) * 2 - 1;
-        out.y[k] = (py / size) * 2 - 1;
-        out.l[k] = src.lum[lo];
-      }
-    };
-  }
-
-  var sourceCache = {};
-  function loadSource(url, cb) {
-    if (sourceCache[url]) {
-      if (sourceCache[url].src) cb(sourceCache[url].src);
-      else sourceCache[url].wait.push(cb);
-      return;
-    }
-    var entry = (sourceCache[url] = { src: null, wait: [cb] });
-    var img = new Image();
-    img.decoding = "async";
-    img.onload = function () {
-      entry.src = readSource(img, 180);
-      entry.wait.forEach(function (f) { f(entry.src); });
-      entry.wait = [];
-    };
-    img.src = url;
-  }
-
-  /* ---------------------------------------------------------- the hero -- */
-
-  // VOID's five states with the blend and memory strength the piece uses.
-  // Durations are shortened for a page; transitions ease with smoothstep.
-  var STATES = [
-    { name: "RECONSTRUCT", blend: 0.05, strength: 8, decay: 0, chaos: 0.05, regain: 1.5, time: 7 },
-    { name: "ALIVE", blend: 0.5, strength: 2.2, decay: 0, chaos: 0.12, regain: 0.5, time: 7 },
-    { name: "DRIFT", blend: 0.78, strength: 0.5, decay: 0.22, chaos: 0.2, regain: 0, time: 6 },
-    { name: "VOID", blend: 1, strength: 0, decay: 0.04, chaos: 0.25, regain: 0, time: 7 },
-    { name: "REMEMBER", blend: 0.12, strength: 5.5, decay: 0, chaos: 0.08, regain: 1.2, time: 6 }
-  ];
-  var HERO_MATRIX = [0.55, -0.35, 0.25, 0.15, 0.5, -0.4, -0.3, 0.3, 0.45];
-
-  function Hero(fig) {
-    var d = register(this, fig, 1.5);
-    var small = Math.min(window.innerWidth, window.innerHeight) < 700;
-    var cap = small ? 6000 : 14000;
-    d.n = cap;
-    d.px = new Float32Array(cap); d.py = new Float32Array(cap); d.pz = new Float32Array(cap);
-    d.vx = new Float32Array(cap); d.vy = new Float32Array(cap); d.vz = new Float32Array(cap);
-    d.tx = new Float32Array(cap); d.ty = new Float32Array(cap); d.tz = new Float32Array(cap);
-    d.lum = new Float32Array(cap);
-    d.mem = new Float32Array(cap);
-    d.sp = new Uint8Array(cap);
-    d.points = new Points(cap, ["241,232,216"]);
-    d.rand = mulberry32(7);
-    d.t = 0;
-    d.state = 0;
-    d.stateTime = 0;
-    d.from = STATES[0];
-    d.params = Object.assign({}, STATES[0]);
-    d.mix = 1;
-    d.frameCost = 0;
-    d.pointer = { x: 0, y: 0, on: false, held: false };
-    d.label = fig.querySelector("[data-vm-state]");
-
-    // A grid over the face for the life forces: cells of the reach.
-    d.reach = 0.075;
-    d.gridN = Math.ceil(3.2 / d.reach);
-    d.cellStart = new Int32Array(d.gridN * d.gridN + 1);
-    d.cellItems = new Int32Array(cap);
-    d.cellOf = new Int32Array(cap);
-
-    loadSource(fig.getAttribute("data-source"), function (src) {
-      var out = { x: d.tx, y: d.ty, l: d.lum };
-      makeSampler(src, "tone")(cap, 2026, out);
-      for (var i = 0; i < cap; i++) {
-        d.tz[i] = -(d.lum[i] - 0.45) * 0.42; // brightness as depth: light comes forward
-        d.px[i] = d.tx[i];
-        d.py[i] = d.ty[i];
-        d.pz[i] = d.tz[i];
-        d.mem[i] = 1;
-        d.sp[i] = (d.rand() * 3) | 0;
-      }
-      d.ready = true;
-      fig.classList.add("is-live");
-      d.draw();
-      wake();
+  $$("[data-rule]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var rules = sim("flock").rules;
+      var key = b.getAttribute("data-rule");
+      rules[key] = !rules[key];
+      b.setAttribute("aria-pressed", rules[key] ? "true" : "false");
+      settle("flock", 90);
     });
+  });
 
-    var canvas = d.canvas;
-    function locate(e) {
-      var r = canvas.getBoundingClientRect();
-      d.pointer.sx = e.clientX - r.left;
-      d.pointer.sy = e.clientY - r.top;
-      d.pointer.on = true;
-      d.pointer.last = d.t;
-    }
-    canvas.addEventListener("pointermove", locate);
-    canvas.addEventListener("pointerdown", function (e) { locate(e); d.pointer.held = true; });
-    canvas.addEventListener("pointerup", function () { d.pointer.held = false; });
-    canvas.addEventListener("pointercancel", function () { d.pointer.held = false; d.pointer.on = false; });
-    canvas.addEventListener("pointerleave", function () { d.pointer.on = false; d.pointer.held = false; });
-
-    fig.querySelectorAll("[data-vm-go]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        d.go(b.getAttribute("data-vm-go") === "void" ? 3 : 4);
-        if (!d.playing) {
-          d.playing = true;
-          var pb = fig.querySelector(".vm-play");
-          if (pb) { pb.textContent = "Pause"; pb.setAttribute("aria-pressed", "false"); }
-          fig.classList.remove("is-paused");
-        }
-        wake();
-      });
-    });
-  }
-
-  Hero.prototype.go = function (index) {
-    this.from = Object.assign({}, this.params);
-    this.state = index;
-    this.stateTime = 0;
-    this.mix = 0;
-    if (this.label) this.label.textContent = STATES[index].name;
-  };
-
-  Hero.prototype.onResize = function () {
-    var wide = this.w > this.h * 1.15;
-    this.cx = this.w * (wide ? 0.68 : 0.5) * this.dpr;
-    this.cy = this.h * (wide ? 0.5 : 0.33) * this.dpr;
-    this.scale = Math.min(this.h * (wide ? 0.4 : 0.3), this.w * (wide ? 0.26 : 0.48)) * this.dpr;
-  };
-
-  Hero.prototype.step = function (dt) {
-    var t0 = performance.now();
-    this.t += dt;
-    this.stateTime += dt;
-    var target = STATES[this.state];
-    if (this.stateTime > target.time) this.go((this.state + 1) % STATES.length);
-    this.mix = Math.min(1, this.mix + dt / 1.6);
-    var m = smoothstep(this.mix);
-    var P = this.params;
-    for (var key in target) {
-      if (typeof target[key] === "number") P[key] = this.from[key] + (target[key] - this.from[key]) * m;
-    }
-
-    var n = this.n;
-    var px = this.px, py = this.py, pz = this.pz, vx = this.vx, vy = this.vy, vz = this.vz;
-    var tx = this.tx, ty = this.ty, tz = this.tz, mem = this.mem, sp = this.sp;
-    var rand = this.rand;
-
-    // Memory: a stochastic shave while forgetting, a steady regain while remembering.
-    var decayChance = P.decay * dt * 6;
-    for (var i = 0; i < n; i++) {
-      if (decayChance > 0 && rand() < decayChance) mem[i] *= 0.85;
-      if (P.regain > 0) mem[i] += P.regain * dt * (1 - mem[i]);
-    }
-
-    // Counting sort into the grid (positions mapped from [-1.6, 1.6]).
-    var G = this.gridN, reach = this.reach, inv = 1 / reach;
-    var start = this.cellStart, items = this.cellItems, cellOf = this.cellOf;
-    start.fill(0);
-    for (i = 0; i < n; i++) {
-      var gx = ((px[i] + 1.6) * inv) | 0, gy = ((py[i] + 1.6) * inv) | 0;
-      if (gx < 0) gx = 0; else if (gx >= G) gx = G - 1;
-      if (gy < 0) gy = 0; else if (gy >= G) gy = G - 1;
-      var c = gy * G + gx;
-      cellOf[i] = c;
-      start[c + 1]++;
-    }
-    for (c = 0; c < G * G; c++) start[c + 1] += start[c];
-    var fill = this.fillCursor || (this.fillCursor = new Int32Array(G * G));
-    fill.set(start.subarray(0, G * G));
-    for (i = 0; i < n; i++) items[fill[cellOf[i]]++] = i;
-
-    var life = P.blend * 1.6;
-    var spring = P.strength * 2.6;
-    var chaos = P.chaos;
-    var damp = Math.pow(0.9, dt * 60);
-    var t = this.t;
-    var reach2 = reach * reach;
-
-    // The pointer, through the same projection the drawing uses.
-    var pointer = this.pointer;
-    var pull = 0, pX = 0, pY = 0;
-    if (pointer.on && t - pointer.last < 2.5) {
-      pull = (pointer.held ? 1.6 : 0.8) * (1 - (t - pointer.last) / 2.5);
-      pX = (pointer.sx * this.dpr - this.cx) / this.scale;
-      pY = (pointer.sy * this.dpr - this.cy) / this.scale;
-    }
-
-    for (i = 0; i < n; i++) {
-      var x = px[i], y = py[i];
-      var ax = 0, ay = 0;
-      if (life > 0.01) {
-        var cx = ((x + 1.6) * inv) | 0, cy = ((y + 1.6) * inv) | 0;
-        var s = sp[i] * 3, fx = 0, fy = 0, count = 0;
-        for (var oy = -1; oy <= 1; oy++) {
-          var yy = cy + oy;
-          if (yy < 0 || yy >= G) continue;
-          for (var ox = -1; ox <= 1; ox++) {
-            var xx = cx + ox;
-            if (xx < 0 || xx >= G) continue;
-            var cell = yy * G + xx;
-            for (var k = start[cell], end = start[cell + 1]; k < end; k++) {
-              var j = items[k];
-              if (j === i) continue;
-              var dx = px[j] - x, dy = py[j] - y;
-              var d2 = dx * dx + dy * dy;
-              if (d2 >= reach2 || d2 < 1e-10) continue;
-              var dist = Math.sqrt(d2);
-              var f = lifeKernel(dist / reach, HERO_MATRIX[s + sp[j]]);
-              fx += (dx / dist) * f;
-              fy += (dy / dist) * f;
-              count++;
-            }
-          }
-        }
-        var norm = life / (1 + count * 0.12);
-        ax += fx * norm;
-        ay += fy * norm;
-      }
-      var k2 = spring * mem[i];
-      ax += (tx[i] - x) * k2;
-      ay += (ty[i] - y) * k2;
-      var az = (tz[i] - pz[i]) * k2;
-      // A slow flow field: the drift that takes over as the memory goes.
-      ax += chaos * Math.sin(y * 2.3 + t * 0.41 + i * 0.0007) * 1.4;
-      ay += chaos * Math.cos(x * 2.1 - t * 0.33) * 1.4;
-      az += chaos * Math.sin(x * 1.7 + y * 1.3 + t * 0.5) * 0.6;
-      // Keep the swarm in the frame when nothing else holds it.
-      var r2 = x * x + y * y;
-      if (r2 > 1.3) { ax -= x * (r2 - 1.3) * 0.8; ay -= y * (r2 - 1.3) * 0.8; }
-      if (pull > 0) {
-        var qx = pX - x, qy = pY - y, q2 = qx * qx + qy * qy;
-        if (q2 < 0.25) {
-          var w = pull * (1 - q2 / 0.25);
-          ax += qx * w * 3 - qy * w * 1.2;
-          ay += qy * w * 3 + qx * w * 1.2;
-        }
-      }
-      vx[i] = (vx[i] + ax * dt) * damp;
-      vy[i] = (vy[i] + ay * dt) * damp;
-      vz[i] = (vz[i] + az * dt) * damp;
-    }
-    for (i = 0; i < n; i++) {
-      px[i] += vx[i] * dt;
-      py[i] += vy[i] * dt;
-      pz[i] += vz[i] * dt;
-    }
-
-    // A small quality governor: if the frame stays expensive, carry fewer.
-    var cost = performance.now() - t0;
-    this.frameCost = this.frameCost * 0.95 + cost * 0.05;
-    if (this.frameCost > 14 && this.n > 2500 && this.t > 3) {
-      this.n = Math.round(this.n * 0.8);
-      this.frameCost = 8;
-    }
-  };
-
-  Hero.prototype.draw = function () {
-    fade(this, this.playing ? 0.34 : 1);
-    var pts = this.points;
-    pts.clear();
-    var yaw = Math.sin(this.t * 0.11) * 0.38;
-    var cy = Math.cos(yaw), sy = Math.sin(yaw);
-    var F = 3.2;
-    var base = Math.max(1, 1.05 * this.dpr);
-    for (var i = 0; i < this.n; i++) {
-      var x = this.px[i], z = this.pz[i];
-      var X = x * cy + z * sy;
-      var Z = -x * sy + z * cy;
-      var persp = F / (F + Z);
-      var speed = Math.abs(this.vx[i]) + Math.abs(this.vy[i]);
-      var l = this.lum[i];
-      var b = (0.1 + 0.9 * l * l) * (0.6 + 0.4 * this.mem[i]) + Math.min(0.3, speed * 0.5);
-      pts.add(this.cx + X * persp * this.scale, this.cy + this.py[i] * persp * this.scale, base * persp, b, 0);
-    }
-    pts.flush(this.ctx);
-  };
-
-  /* ------------------------------------------------- emitter (Genesis) -- */
-
-  function Emitter(fig) {
-    var d = register(this, fig, 1.5);
-    var cap = 3200;
-    d.cap = cap;
-    d.x = new Float32Array(cap); d.y = new Float32Array(cap);
-    d.vx = new Float32Array(cap); d.vy = new Float32Array(cap);
-    d.age = new Float32Array(cap); d.life = new Float32Array(cap);
-    d.life.fill(0);
-    d.head = 0;
-    d.t = 0;
-    d.rand = mulberry32(1982);
-    d.points = new Points(cap, ["255,244,214", "255,170,84", "236,86,44"]);
-    d.ready = true;
-    if (reduce) { for (var i = 0; i < 160; i++) d.step(1 / 60); }
-    d.draw();
-  }
-
-  Emitter.prototype.step = function (dt) {
-    this.t += dt;
-    var period = 6;
-    var phase = (this.t % period) / period;
-    var maxR = Math.min(this.w, this.h * 1.6) * 0.46;
-    var ringR = smoothstep(phase / 0.75) * maxR;
-    var cx = this.w / 2, cy = this.h * 0.58;
-    // Emitters along the ring: the more ring, the more fire.
-    var spawn = phase < 0.8 ? Math.round(10 + ringR * 0.18) : 0;
-    for (var k = 0; k < spawn; k++) {
-      var i = this.head;
-      this.head = (this.head + 1) % this.cap;
-      var a = this.rand() * TAU;
-      var rr = ringR * (0.96 + this.rand() * 0.08);
-      this.x[i] = cx + Math.cos(a) * rr;
-      this.y[i] = cy + Math.sin(a) * rr * 0.34; // the ring seen across a surface
-      this.vx[i] = Math.cos(a) * (8 + this.rand() * 18);
-      this.vy[i] = -(28 + this.rand() * 60);
-      this.age[i] = 0;
-      this.life[i] = 0.9 + this.rand() * 1.6;
-    }
-    for (var j = 0; j < this.cap; j++) {
-      if (this.age[j] >= this.life[j]) continue;
-      this.age[j] += dt;
-      this.vy[j] += 14 * dt; // fire rises, then slows
-      this.vx[j] *= 0.985;
-      this.x[j] += this.vx[j] * dt;
-      this.y[j] += this.vy[j] * dt;
-    }
-  };
-
-  Emitter.prototype.draw = function () {
-    fade(this, this.playing ? 0.22 : 1);
-    var pts = this.points;
-    pts.clear();
-    var dpr = this.dpr;
-    for (var j = 0; j < this.cap; j++) {
-      if (this.age[j] >= this.life[j]) continue;
-      var a = this.age[j] / this.life[j];
-      var colour = a < 0.25 ? 0 : a < 0.6 ? 1 : 2;
-      pts.add(this.x[j] * dpr, this.y[j] * dpr, Math.max(1, 1.6 * dpr * (1 - a * 0.5)), 1 - a * 0.85, colour);
-    }
-    pts.flush(this.ctx);
-  };
-
-  /* -------------------------------------------------------------- boids -- */
-
-  function Boids(fig) {
-    var d = register(this, fig, 1.5);
-    var n = window.innerWidth < 700 ? 150 : 240;
-    d.n = n;
-    d.x = new Float32Array(n); d.y = new Float32Array(n);
-    d.vx = new Float32Array(n); d.vy = new Float32Array(n);
-    d.rules = { separation: true, alignment: true, cohesion: true };
-    var r = mulberry32(1987);
-    d.seed = function () {
-      for (var i = 0; i < n; i++) {
-        d.x[i] = r() * (d.w || 600);
-        d.y[i] = r() * (d.h || 340);
-        var a = r() * TAU;
-        d.vx[i] = Math.cos(a) * 1.8;
-        d.vy[i] = Math.sin(a) * 1.8;
-      }
-    };
-    d.seed();
-    fig.querySelectorAll("[data-vm-rule]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var key = b.getAttribute("data-vm-rule");
-        d.rules[key] = !d.rules[key];
-        b.setAttribute("aria-pressed", d.rules[key] ? "true" : "false");
-        if (!d.playing) { for (var i = 0; i < 90; i++) d.step(1 / 60); d.draw(); }
-      });
-    });
-    d.ready = true;
-    if (reduce) { for (var i = 0; i < 240; i++) d.step(1 / 60); }
-    d.draw();
-  }
-
-  Boids.prototype.step = function (dt) {
-    var n = this.n, x = this.x, y = this.y, vx = this.vx, vy = this.vy;
-    var W = this.w, H = this.h, R = this.rules;
-    var view = 46, view2 = view * view, near2 = 14 * 14;
-    var k = dt * 60;
-    for (var i = 0; i < n; i++) {
-      var sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0, count = 0;
-      for (var j = 0; j < n; j++) {
-        if (j === i) continue;
-        var dx = x[j] - x[i], dy = y[j] - y[i];
-        if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;
-        if (dy > H / 2) dy -= H; else if (dy < -H / 2) dy += H;
-        var d2 = dx * dx + dy * dy;
-        if (d2 > view2) continue;
-        if (d2 < near2) { sx -= dx; sy -= dy; }
-        ax += vx[j]; ay += vy[j];
-        cx += dx; cy += dy;
-        count++;
-      }
-      if (R.separation) { vx[i] += sx * 0.05 * k; vy[i] += sy * 0.05 * k; }
-      if (count) {
-        if (R.alignment) { vx[i] += (ax / count - vx[i]) * 0.06 * k; vy[i] += (ay / count - vy[i]) * 0.06 * k; }
-        if (R.cohesion) { vx[i] += (cx / count) * 0.004 * k; vy[i] += (cy / count) * 0.004 * k; }
-      }
-      var sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) || 1;
-      var lim = sp > 3 ? 3 / sp : sp < 1.4 ? 1.4 / sp : 1;
-      vx[i] *= lim; vy[i] *= lim;
-    }
-    for (i = 0; i < n; i++) {
-      x[i] = (x[i] + vx[i] * k + W) % W;
-      y[i] = (y[i] + vy[i] * k + H) % H;
-    }
-  };
-
-  Boids.prototype.draw = function () {
-    fade(this, this.playing ? 0.4 : 1);
-    var c = this.ctx, dpr = this.dpr;
-    c.strokeStyle = "rgba(" + INK + ",0.82)";
-    c.lineWidth = Math.max(1, dpr);
-    c.lineCap = "round";
-    c.beginPath();
-    for (var i = 0; i < this.n; i++) {
-      var sp = Math.sqrt(this.vx[i] * this.vx[i] + this.vy[i] * this.vy[i]) || 1;
-      var ux = this.vx[i] / sp, uy = this.vy[i] / sp;
-      c.moveTo((this.x[i] - ux * 4) * dpr, (this.y[i] - uy * 4) * dpr);
-      c.lineTo((this.x[i] + ux * 4) * dpr, (this.y[i] + uy * 4) * dpr);
-    }
-    c.stroke();
-  };
-
-  /* ------------------------------------------------------ particle life -- */
-
+  var cellButtons = $$("[data-cell]");
+  var NAMES = ["ember", "ice", "bone"];
   var STEPS = [-1, -0.5, 0, 0.5, 1];
-  var LIFE_PRESETS = {
-    chase: [0.5, 1, -1, -1, 0.5, 1, 1, -1, 0.5],
-    kin: [1, -0.5, -0.5, -0.5, 1, -0.5, -0.5, -0.5, 1],
-    cells: [-0.5, 1, 0.5, 0.5, -0.5, 1, 1, 0.5, -0.5]
-  };
-
-  function Life(fig) {
-    var d = register(this, fig, 1.5);
-    var n = window.innerWidth < 700 ? 640 : 1100;
-    d.n = n;
-    d.x = new Float32Array(n); d.y = new Float32Array(n);
-    d.vx = new Float32Array(n); d.vy = new Float32Array(n);
-    d.sp = new Uint8Array(n);
-    d.matrix = LIFE_PRESETS.chase.slice();
-    d.points = new Points(n, SPECIES);
-    d.rand = mulberry32(2016);
-    var panel = fig.closest(".vm-life") || fig;
-    d.cells = panel.querySelectorAll("[data-vm-cell]");
-    d.reseed();
-    d.cells.forEach(function (b) {
-      b.addEventListener("click", function () {
-        var idx = +b.getAttribute("data-vm-cell");
-        var at = STEPS.indexOf(d.matrix[idx]);
-        d.matrix[idx] = STEPS[(at + 1) % STEPS.length];
-        d.syncCells();
-        d.nudge();
-      });
+  function mark(name) {
+    $$("[data-preset]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-preset") === name ? "true" : "false");
     });
-    panel.querySelectorAll("[data-vm-preset]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var name = b.getAttribute("data-vm-preset");
-        if (name === "random") {
-          for (var i = 0; i < 9; i++) d.matrix[i] = STEPS[(d.rand() * STEPS.length) | 0];
-        } else {
-          d.matrix = LIFE_PRESETS[name].slice();
-        }
-        d.reseed();
-        d.syncCells();
-        d.nudge();
-      });
-    });
-    d.syncCells();
-    d.ready = true;
-    if (reduce) { for (var i = 0; i < 300; i++) d.step(1 / 60); }
-    d.draw();
   }
-
-  Life.prototype.reseed = function () {
-    for (var i = 0; i < this.n; i++) {
-      this.x[i] = this.rand();
-      this.y[i] = this.rand();
-      this.vx[i] = this.vy[i] = 0;
-      this.sp[i] = i % 3;
-    }
-  };
-
-  // Paused (or reduced motion): show the consequence of a change as a still.
-  Life.prototype.nudge = function () {
-    if (!this.playing) {
-      for (var i = 0; i < 240; i++) this.step(1 / 60);
-      this.draw();
-    }
-  };
-
-  Life.prototype.syncCells = function () {
-    var names = ["ember", "ice", "bone"];
-    var m = this.matrix;
-    this.cells.forEach(function (b) {
-      var idx = +b.getAttribute("data-vm-cell");
-      var v = m[idx];
+  function syncMatrix() {
+    var m = sims.life ? sims.life.matrix : PRESETS.chase;
+    cellButtons.forEach(function (b) {
+      var i = +b.getAttribute("data-cell");
+      var v = m[i];
       b.style.setProperty("--a", Math.abs(v));
       b.setAttribute("data-sign", v > 0 ? "+" : v < 0 ? "-" : "0");
-      b.textContent = (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(1).replace(/\.0$/, "");
       var verb = v > 0 ? "is drawn to" : v < 0 ? "flees" : "ignores";
-      b.setAttribute("aria-label", names[(idx / 3) | 0] + " " + verb + " " + names[idx % 3] + " (" + v + "). Press to change.");
-    });
-  };
-
-  Life.prototype.step = function (dt) {
-    dt = Math.min(dt, 0.02);
-    var n = this.n, x = this.x, y = this.y, vx = this.vx, vy = this.vy, sp = this.sp, M = this.matrix;
-    var aspect = this.w / this.h || 1.6;
-    var rMax = 0.11, G = Math.max(1, Math.floor(1 / rMax)), GX = Math.max(1, Math.floor(aspect / rMax));
-    var cw = aspect / GX, ch = 1 / G;
-    var cells = this.cellsBuf && this.cellsBuf.length === GX * G ? this.cellsBuf : (this.cellsBuf = []);
-    if (!cells.length) for (var c = 0; c < GX * G; c++) cells.push([]);
-    for (c = 0; c < cells.length; c++) cells[c].length = 0;
-    for (var i = 0; i < n; i++) {
-      var gx = Math.min(GX - 1, (x[i] * aspect / cw) | 0), gy = Math.min(G - 1, (y[i] / ch) | 0);
-      cells[gy * GX + gx].push(i);
-    }
-    var friction = Math.pow(0.5, dt / 0.04);
-    var forceK = 10;
-    for (i = 0; i < n; i++) {
-      var xi = x[i] * aspect, yi = y[i];
-      var cx = Math.min(GX - 1, (xi / cw) | 0), cy = Math.min(G - 1, (yi / ch) | 0);
-      var fx = 0, fy = 0, row = sp[i] * 3;
-      for (var oy = -1; oy <= 1; oy++) {
-        for (var ox = -1; ox <= 1; ox++) {
-          var list = cells[((cy + oy + G) % G) * GX + ((cx + ox + GX) % GX)];
-          for (var k = 0; k < list.length; k++) {
-            var j = list[k];
-            if (j === i) continue;
-            var dx = x[j] * aspect - xi, dy = y[j] - yi;
-            if (dx > aspect / 2) dx -= aspect; else if (dx < -aspect / 2) dx += aspect;
-            if (dy > 0.5) dy -= 1; else if (dy < -0.5) dy += 1;
-            var r = Math.sqrt(dx * dx + dy * dy);
-            if (r > 0 && r < rMax) {
-              var f = lifeKernel(r / rMax, M[row + sp[j]]);
-              fx += (dx / r) * f;
-              fy += (dy / r) * f;
-            }
-          }
-        }
-      }
-      vx[i] = vx[i] * friction + fx * rMax * forceK * dt;
-      vy[i] = vy[i] * friction + fy * rMax * forceK * dt;
-    }
-    for (i = 0; i < n; i++) {
-      x[i] = (x[i] + (vx[i] / aspect) * dt + 1) % 1;
-      y[i] = (y[i] + vy[i] * dt + 1) % 1;
-    }
-  };
-
-  Life.prototype.draw = function () {
-    fade(this, this.playing ? 0.45 : 1);
-    var pts = this.points, W = this.w * this.dpr, H = this.h * this.dpr, s = Math.max(1.5, 2 * this.dpr);
-    pts.clear();
-    for (var i = 0; i < this.n; i++) pts.add(this.x[i] * W, this.y[i] * H, s, 0.99, this.sp[i]);
-    pts.flush(this.ctx);
-  };
-
-  /* --------------------------------------------------------------- grid -- */
-
-  function Grid(fig) {
-    var d = register(this, fig, 1.5);
-    var n = window.innerWidth < 700 ? 260 : 460;
-    d.n = n;
-    d.x = new Float32Array(n); d.y = new Float32Array(n);
-    d.vx = new Float32Array(n); d.vy = new Float32Array(n);
-    d.t = 0;
-    d.frame = 0;
-    d.probe = { x: 0, y: 0, user: false, last: -9 };
-    d.readout = fig.querySelector("[data-vm-readout]");
-    var r = mulberry32(64);
-    d.seed = function () {
-      for (var i = 0; i < n; i++) {
-        d.x[i] = r() * (d.w || 600);
-        d.y[i] = r() * (d.h || 340);
-        d.vx[i] = (r() - 0.5) * 14;
-        d.vy[i] = (r() - 0.5) * 14;
-      }
-    };
-    d.seed();
-    var canvas = d.canvas;
-    function move(e) {
-      var b = canvas.getBoundingClientRect();
-      d.probe.x = e.clientX - b.left;
-      d.probe.y = e.clientY - b.top;
-      d.probe.user = true;
-      d.probe.last = d.t;
-      if (!d.playing) d.draw();
-    }
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerdown", move);
-    d.ready = true;
-    d.draw();
-  }
-
-  Grid.prototype.step = function (dt) {
-    this.t += dt;
-    for (var i = 0; i < this.n; i++) {
-      this.x[i] = (this.x[i] + this.vx[i] * dt + this.w) % this.w;
-      this.y[i] = (this.y[i] + this.vy[i] * dt + this.h) % this.h;
-    }
-  };
-
-  Grid.prototype.draw = function () {
-    var c = this.ctx, dpr = this.dpr, W = this.w, H = this.h;
-    var R = Math.max(40, Math.min(64, W / 11));
-    if (!this.probe.user || this.t - this.probe.last > 4) {
-      this.probe.x = W / 2 + Math.sin(this.t * 0.31) * W * 0.32;
-      this.probe.y = H / 2 + Math.sin(this.t * 0.47 + 1) * H * 0.3;
-    }
-    var px = this.probe.x, py = this.probe.y;
-    var pcx = Math.floor(px / R), pcy = Math.floor(py / R);
-    fade(this, 1);
-    c.save();
-    c.scale(dpr, dpr);
-    // the cells around the probe, then the lattice
-    c.fillStyle = "rgba(" + INK + ",0.06)";
-    c.fillRect((pcx - 1) * R, (pcy - 1) * R, R * 3, R * 3);
-    c.strokeStyle = "rgba(" + INK + ",0.1)";
-    c.lineWidth = 1 / dpr;
-    c.beginPath();
-    for (var gx = 0; gx <= W; gx += R) { c.moveTo(gx + 0.5 / dpr, 0); c.lineTo(gx + 0.5 / dpr, H); }
-    for (var gy = 0; gy <= H; gy += R) { c.moveTo(0, gy + 0.5 / dpr); c.lineTo(W, gy + 0.5 / dpr); }
-    c.stroke();
-    c.strokeStyle = "rgba(" + INK + ",0.35)";
-    c.beginPath();
-    c.arc(px, py, R, 0, TAU);
-    c.stroke();
-
-    var checked = 0, near = 0;
-    var lines = [];
-    for (var i = 0; i < this.n; i++) {
-      var x = this.x[i], y = this.y[i];
-      var cx = Math.floor(x / R), cy = Math.floor(y / R);
-      var cand = Math.abs(cx - pcx) <= 1 && Math.abs(cy - pcy) <= 1;
-      var alpha = 0.3;
-      if (cand) {
-        checked++;
-        alpha = 0.75;
-        var dx = x - px, dy = y - py;
-        if (dx * dx + dy * dy < R * R) { near++; lines.push(x, y); }
-      }
-      c.fillStyle = "rgba(" + INK + "," + alpha + ")";
-      c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
-    }
-    c.strokeStyle = "rgba(" + SPECIES[0] + ",0.55)";
-    c.beginPath();
-    for (var k = 0; k < lines.length; k += 2) { c.moveTo(px, py); c.lineTo(lines[k], lines[k + 1]); }
-    c.stroke();
-    c.fillStyle = "rgb(" + SPECIES[0] + ")";
-    for (k = 0; k < lines.length; k += 2) c.fillRect(lines[k] - 1.6, lines[k + 1] - 1.6, 3.2, 3.2);
-    c.fillStyle = "#fff";
-    c.beginPath();
-    c.arc(px, py, 3.5, 0, TAU);
-    c.fill();
-    c.restore();
-    if (this.readout && this.frame++ % 6 === 0) {
-      this.readout.textContent = checked + " checked \u00b7 " + near + " within reach \u00b7 " + this.n + " without the grid";
-    }
-  };
-
-  /* ------------------------------------------------------------- sample -- */
-
-  function Sample(fig) {
-    var d = this;
-    d.fig = fig;
-    d.canvas = fig.querySelector("canvas");
-    d.ctx = d.canvas.getContext("2d", { alpha: false });
-    d.form = "tone";
-    d.count = 3000;
-    d.out = { x: new Float32Array(12000), y: new Float32Array(12000), l: new Float32Array(12000) };
-    d.points = new Points(12000, ["241,232,216"]);
-    d.readout = fig.querySelector("[data-vm-count]");
-    var range = fig.querySelector("input[type=range]");
-    var redraw = function () { if (d.src) d.draw(); };
-    if (range) {
-      range.addEventListener("input", function () {
-        d.count = +range.value;
-        redraw();
-      });
-    }
-    fig.querySelectorAll("[data-vm-form]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        d.form = b.getAttribute("data-vm-form");
-        fig.querySelectorAll("[data-vm-form]").forEach(function (o) {
-          o.setAttribute("aria-pressed", o === b ? "true" : "false");
-        });
-        d.sampler = makeSampler(d.src, d.form);
-        redraw();
-      });
-    });
-    var size = function () {
-      var w = d.canvas.clientWidth, h = d.canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (!w || !h) return;
-      d.canvas.width = Math.round(w * dpr);
-      d.canvas.height = Math.round(h * dpr);
-      d.dpr = dpr;
-      redraw();
-    };
-    if ("ResizeObserver" in window) new ResizeObserver(size).observe(d.canvas);
-    else window.addEventListener("resize", size);
-    loadSource(fig.getAttribute("data-source"), function (src) {
-      d.src = src;
-      d.sampler = makeSampler(src, d.form);
-      size();
+      b.setAttribute("aria-label", NAMES[(i / 3) | 0] + " " + verb + " " + NAMES[i % 3] + " (" + v + "). Press to change.");
     });
   }
-
-  Sample.prototype.draw = function () {
-    var c = this.ctx, W = this.canvas.width, H = this.canvas.height;
-    c.fillStyle = "#000";
-    c.fillRect(0, 0, W, H);
-    this.sampler(this.count, 2026, this.out);
-    var pts = this.points;
-    pts.clear();
-    var S = Math.min(W, H) * 0.46, cx = W / 2, cy = H / 2;
-    var s = Math.max(1, (this.count > 6000 ? 1.1 : 1.6) * this.dpr);
-    for (var i = 0; i < this.count; i++) {
-      pts.add(cx + this.out.x[i] * S, cy + this.out.y[i] * S, s, 0.35 + this.out.l[i] * 0.65, 0);
-    }
-    pts.flush(c);
-    if (this.readout) this.readout.textContent = this.count.toLocaleString("en-US");
-  };
-
-  /* ------------------------------------------------------------ mount -- */
-
-  var kinds = { hero: Hero, emitter: Emitter, boids: Boids, life: Life, grid: Grid, sample: Sample };
-  document.querySelectorAll("[data-vm]").forEach(function (fig) {
-    var Kind = kinds[fig.getAttribute("data-vm")];
-    if (!Kind) return;
-    try {
-      new Kind(fig);
-    } catch (err) {
-      fig.classList.add("is-failed");
-    }
+  cellButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var m = sim("life").matrix;
+      var i = +b.getAttribute("data-cell");
+      m[i] = STEPS[(STEPS.indexOf(m[i]) + 1) % STEPS.length];
+      mark("");
+      syncMatrix();
+      settle("life", 200);
+    });
   });
-  wake();
+  $$("[data-preset]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var life = sim("life");
+      var name = b.getAttribute("data-preset");
+      for (var i = 0; i < 9; i++) life.matrix[i] = name === "random" ? STEPS[(rand() * STEPS.length) | 0] : PRESETS[name][i];
+      life.seed();
+      mark(name);
+      syncMatrix();
+      settle("life", 260);
+    });
+  });
+  syncMatrix();
+
+  $$("[data-view]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      sim("walker").setMode(b.getAttribute("data-view"));
+      $$("[data-view]").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      settle("walker", 0);
+    });
+  });
+
+  var makeLine = null;
+  $$("[data-form]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.form = b.getAttribute("data-form");
+      $$("[data-form]").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      if (state.form === "line" && !ready.line && makeLine) makeLine();
+      wake();
+    });
+  });
+
+  var pauseButton = document.getElementById("pause");
+  function syncPause() {
+    if (!pauseButton) return;
+    pauseButton.textContent = playing ? "Pause" : "Play";
+    pauseButton.setAttribute("aria-pressed", playing ? "false" : "true");
+  }
+  if (pauseButton) {
+    pauseButton.addEventListener("click", function () {
+      playing = !playing;
+      syncPause();
+      wake();
+    });
+  }
+  syncPause();
+
+  /* ------------------------------------------------------------- shapes -- */
+
+  var face = canvas.getAttribute("data-face");
+  var fontsReady = document.fonts && document.fonts.load ? document.fonts.load("340px 'PTSans Regular'").catch(function () {}) : Promise.resolve();
+
+  Shapes.photo(face, { cy: 0.1 }).then(function (field) {
+    swarm.shape("dust", Shapes.dust(N));
+    ready.dust = true;
+    var faceShape = Shapes.face(field, N);
+    swarm.shape("face", faceShape);
+    ready.face = true;
+    if (playing && window.scrollY < page * 0.2) intro = clock;
+    wake();
+    makeLine = function () {
+      swarm.shape("line", Shapes.face(field, N, { line: true }));
+      ready.line = true;
+      wake();
+    };
+    // The rest, one a turn, so the page stays responsive while they are made.
+    var queue = [
+      function () { swarm.shape("cloud", Shapes.cloud(N)); ready.cloud = true; },
+      function () { swarm.shape("orbs", Shapes.orbs(N, [7, 15], ORBS)); ready.orbs = true; },
+      function () { return fontsReady.then(function () { swarm.shape("word", Shapes.word("no server", N)); ready.word = true; }); },
+      function () { swarm.shape("pocket", Shapes.pocket(faceShape, N)); ready.pocket = true; },
+      function () { sim("life"); syncMatrix(); },
+      function () { sim("flock"); }
+    ];
+    (function next() {
+      var job = queue.shift();
+      if (!job) return;
+      setTimeout(function () {
+        Promise.resolve(job()).then(function () {
+          wake();
+          next();
+        });
+      }, 30);
+    })();
+  }).catch(function () {
+    doc.classList.add("no-gl");
+  });
 })();

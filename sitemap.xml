@@ -145,9 +145,13 @@
   </url>
   <url>
     <loc>https://mehran-ahmadi.com/void-making-of.html</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mehran-ahmadi.com/Images/VOID/making-of/swarm-hero.webp</image:loc>
+      <image:title>A face made of hundreds of thousands of points of light, Making VOID by Mehran Ahmadi</image:title>
+    </image:image>
     <image:image>
       <image:loc>https://mehran-ahmadi.com/Images/VOID/making-of/void-memory-01-reconstruct-face-held.webp</image:loc>
       <image:title>A face held by thousands of particles, VOID / PARTICLE MEMORY by Mehran Ahmadi</image:title>
