@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first.
 
+- 2026-12-22 · v26.91 Journal: "Making V4D" redesigned around a live walking figure (WebGL2, `js/v4d-walk.js`) that scrolling turns into ghosts, light, threads and dust; a filmed dancer as the finale; the technical text shortened and folded into notes.
 - 2026-12-22 · v26.90 Journal: the "Making VOID" card now plays the vertical VOID film in place of its three-photo slideshow.
 - 2026-12-18 · v26.89 Release: the Making V4D and Making VOID Journal posts, V4D v0.6.3 at `/v4d/`, the Moondust Always On section and the Window Drift link fix, released together.
 - 2026-12-18 · v26.84 Moondust page: an Always On section (Moondust as a self-playing desktop wallpaper, in testing) with a real frame and four steps.

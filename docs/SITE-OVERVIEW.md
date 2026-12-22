@@ -36,7 +36,7 @@ v4d/                       V4D viewer: built copy of the private V4D app, not ha
 v4d-next/                  preview build of the V4D viewer (noindex, unlinked), for checking a version before it replaces v4d/
 v4d-virtual-fourth-dimension.html   V4D story, listed in the Journal
 void-making-of.html        "Making VOID", long-form technical making-of of VOID (live figures, SVG diagrams), in the Journal
-v4d-making-of.html         "Making V4D": long technical Journal post (inline SVG figures, page-scoped .mk- styles, generated from a template outside the repo, so edit the HTML directly from now on)
+v4d-making-of.html         "Making V4D": Journal post built on a live walking figure (scroll moves between "shots"; stills replace it without WebGL2), then folded technical notes
 Moondust.html              Moondust product page (wishlist = mailto link)
 PStoComfy2026.html         OpenLayer article
 works.html                 All-works index
@@ -50,6 +50,8 @@ css/site.css               THE stylesheet: tokens, nav, footer, shared component
 js/site-nav.js             Mobile menu + hide-on-scroll nav (every live page)
 js/void-demo.js            Mounts the VOID iframe only while on screen
 js/void-making-of.js       The live canvas figures of void-making-of.html (hero swarm, emitter, boids, particle life, grid, sampling); vanilla, on-screen only, reduced-motion stills
+js/v4d-walk.js             The live walk of v4d-making-of.html: plain WebGL2, shots listed at the top; reads Images/V4D/making-of/walker.bin, baked by scripts/make_walker.mjs
+js/v4d-making-of.js        Same page: dancer film plays once in view; note links open their note
 js/v4d-embed.js            Click-to-load V4D viewer iframe (never auto-loads; needs WebGPU) for v4d-making-of.html
 js/inline-video.js         siteVideo.play/pause for looping muted videos; poster + first-tap start when autoplay is refused (iOS Low Power Mode)
 js/gallery-lightbox.js, js/documentary-filmstrip.js, js/blog-preview.js   Per-page helpers
