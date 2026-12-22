@@ -21,15 +21,20 @@
 
   var DIST = 3.6;
   var REF_DENSITY = 220000 / (3.6 * 3.6);
-  var vw = window.innerWidth;
-  var vh = window.innerHeight;
+  // vw, vh: the canvas (the large viewport, steady while a URL bar comes and
+  // goes). page: the visible height, which only the scroll position needs.
+  var vw = canvas.clientWidth || window.innerWidth;
+  var vh = canvas.clientHeight || window.innerHeight;
+  var page = window.innerHeight;
   var aspect = vw / vh;
   var narrow = aspect < 0.85;
-  var N = Math.min(vw, vh) < 700 ? 90000 : 220000;
+  var small = Math.min(vw, vh) < 700;
+  var N = small ? 90000 : 220000;
+  var maxDpr = small ? 1.6 : 1.75;
 
   var swarm;
   try {
-    swarm = new window.Swarm(canvas, { count: N, dprMax: Math.min(vw, vh) < 700 ? 1.6 : 1.75 });
+    swarm = new window.Swarm(canvas, { count: N, dprMax: maxDpr });
   } catch (err) {
     doc.classList.add("no-gl");
     return;
@@ -61,8 +66,11 @@
   }
 
   // Brightness that stays the same whatever the size the swarm is drawn at.
-  function gain(focal) {
-    var density = N / (focal * focal);
+  function gain(focal, size) {
+    // grains are held at a pixel or more (see the renderer), which adds light
+    var grain = ((size || 1.5) * (swarm.h || vh)) / 900;
+    var held = Math.max(1, 1.45 / grain);
+    var density = (N * held * held) / (focal * focal);
     return clamp(Math.pow(REF_DENSITY / density, 0.8), 0.4, 2.2);
   }
 
@@ -500,6 +508,7 @@
     }
     upload(name);
     if (s.cold > 0) setTimeout(function () { warm(name); }, 24);
+    else wake();
   }
 
   function sim(name) {
@@ -555,7 +564,7 @@
       var face = still("face");
       return pose(face, face, 0, { focal: focal, sx: T[0] - (P[0] * focal) / (DIST * aspect), sy: T[1] - (P[1] * focal) / DIST }, {
         yaw: 0.16 + state.yaw * 0.1, pitch: state.pitch * 0.05,
-        exposure: 1.9 * gain(cam.focal), size: 1.9, dof: 1.1, focus: DIST - 0.3
+        exposure: 1.9 * gain(cam.focal, 1.9), size: 1.9, dof: 1.1, focus: DIST - 0.3
       });
     },
     forget: function (p) {
@@ -588,7 +597,7 @@
     particle: function () {
       var cam = narrow ? fit(0.88, 1.0, 0.02, 0.36, 0.92, 0.52) : fit(1.3, 0.85, 0.48, 0.03, 0.5, 0.74);
       var o = still("orbs");
-      return pose(o, o, 0, cam, { exposure: 1.5 * gain(cam.focal), size: 1.8 });
+      return pose(o, o, 0, cam, { exposure: 1.5 * gain(cam.focal, 1.8), size: 1.8 });
     },
     fire: function () {
       var s = led("fire", 0.011, 3, narrow ? 0.85 : 0.6);
@@ -641,8 +650,8 @@
     for (var i = 0; i < list.length; i++) {
       var r = list[i].el.getBoundingClientRect();
       var s = list[i];
-      s.tr = i === 0 ? 1 : clamp((vh - r.top) / (vh * 0.9), 0, 1);
-      s.p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
+      s.tr = i === 0 ? 1 : clamp((page - r.top) / (page * 0.9), 0, 1);
+      s.p = clamp(-r.top / Math.max(1, r.height - page), 0, 1);
       if (s.tr > 0) k = i;
     }
     return k;
@@ -828,7 +837,17 @@
   var raf = 0;
   var pointer = { x: 0, y: 0, at: -9, strength: 0 };
   var outro = $(".after");
-  var costs = 16, quality = 1, lastDrop = 0;
+  // What a slow machine gives up, one rung at a time: resolution first.
+  var RUNGS = [
+    { dpr: maxDpr, share: 1, bloom: 1 },
+    { dpr: 1.25, share: 1, bloom: 1 },
+    { dpr: 1.1, share: 0.75, bloom: 0 },
+    { dpr: 1, share: 0.55, bloom: 0 },
+    { dpr: 0.75, share: 0.4, bloom: 0 }
+  ];
+  var costs = 16, rung = 0, lastDrop = 0;
+
+  var intro = null;
 
   function sideReady(s) {
     return s.lead ? ready.cloud : ready[s.shape];
@@ -838,6 +857,19 @@
     var k = measure();
     var comp = compose(k, clock);
     var p = comp.pose;
+
+    // the first arrival: the dust gathers into the face
+    if (intro !== null) {
+      var arrive = (clock - intro) / 2.6;
+      if (arrive >= 1 || k > 0 || !playing) intro = null;
+      else if (ready.face) {
+        p.from = still("dust");
+        p.to = still("face");
+        p.m = arrive;
+        p.scatter = 0.3;
+        p.trail = 0.4 * Math.sin(Math.PI * arrive);
+      }
+    }
 
     if (!sideReady(p.from) || !sideReady(p.to)) {
       // the shape is still being made: show the face meanwhile
@@ -867,8 +899,8 @@
       a: p.from.shape, b: p.to.shape, mix: p.from === p.to ? 0 : p.m,
       leadA: p.from.lead, leadB: p.to.lead, radA: p.from.rad, radB: p.to.rad, alphaA: p.from.alpha, alphaB: p.to.alpha,
       time: clock, yaw: p.yaw, pitch: p.pitch, dist: DIST, focal: p.focal, sx: p.sx, sy: p.sy,
-      exposure: p.exposure, size: p.size, bloom: p.bloom, trail: playing ? p.trail : 0,
-      count: p.count * quality, scatter: reduce ? 0 : p.scatter, drift: p.drift * scale, dof: p.dof, focus: p.focus,
+      exposure: p.exposure, size: p.size, bloom: p.bloom * RUNGS[rung].bloom, trail: playing ? p.trail : 0,
+      count: p.count * RUNGS[rung].share, scatter: reduce ? 0 : p.scatter, drift: p.drift * scale, dof: p.dof, focus: p.focus,
       pointer: [pointer.x, pointer.y, pointer.strength]
     });
 
@@ -884,15 +916,17 @@
 
   function tick(now) {
     raf = 0;
-    var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    var spent = now - last;
+    var dt = Math.min(0.05, Math.max(0.001, spent / 1000));
     last = now;
     if (document.hidden || covered()) return;
     if (playing) clock += dt;
     frame(dt);
-    // A slow machine carries fewer particles rather than a slower page.
-    costs = costs * 0.95 + dt * 1000 * 0.05;
-    if (costs > 27 && quality > 0.4 && now - lastDrop > 2500 && clock > 7) {
-      quality *= 0.8;
+    // A long gap is a tab asleep, not a slow frame.
+    if (spent > 0 && spent < 250) costs = costs * 0.93 + spent * 0.07;
+    if (costs > 27 && rung < RUNGS.length - 1 && now - lastDrop > 1800 && clock > 6) {
+      rung++;
+      swarm.dprMax = Math.min(maxDpr, RUNGS[rung].dpr);
       lastDrop = now;
       costs = 18;
     }
@@ -908,8 +942,9 @@
 
   window.addEventListener("scroll", wake, { passive: true });
   window.addEventListener("resize", function () {
-    vw = window.innerWidth;
-    vh = window.innerHeight;
+    vw = canvas.clientWidth || window.innerWidth;
+    vh = canvas.clientHeight || window.innerHeight;
+    page = window.innerHeight;
     aspect = vw / vh;
     narrow = aspect < 0.85;
     wake();
@@ -1034,9 +1069,12 @@
   var fontsReady = document.fonts && document.fonts.load ? document.fonts.load("340px 'PTSans Regular'").catch(function () {}) : Promise.resolve();
 
   Shapes.photo(face, { cy: 0.1 }).then(function (field) {
+    swarm.shape("dust", Shapes.dust(N));
+    ready.dust = true;
     var faceShape = Shapes.face(field, N);
     swarm.shape("face", faceShape);
     ready.face = true;
+    if (playing && window.scrollY < page * 0.2) intro = clock;
     wake();
     makeLine = function () {
       swarm.shape("line", Shapes.face(field, N, { line: true }));
@@ -1045,7 +1083,6 @@
     };
     // The rest, one a turn, so the page stays responsive while they are made.
     var queue = [
-      function () { swarm.shape("dust", Shapes.dust(N)); ready.dust = true; },
       function () { swarm.shape("cloud", Shapes.cloud(N)); ready.cloud = true; },
       function () { swarm.shape("orbs", Shapes.orbs(N, [7, 15], ORBS)); ready.orbs = true; },
       function () { return fontsReady.then(function () { swarm.shape("word", Shapes.word("no server", N)); ready.word = true; }); },

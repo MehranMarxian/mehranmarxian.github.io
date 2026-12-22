@@ -341,7 +341,8 @@
     gl.uniform2f(u.uShift, f.sx || 0, f.sy || 0);
     var ptr = f.pointer || [0, 0, 0];
     gl.uniform3f(u.uPointer, ptr[0], ptr[1], ptr[2]);
-    gl.uniform1f(u.uPointPx, ((f.size || 1.6) * this.h) / 900);
+    // never let a grain fall much below a pixel, or small screens go dim
+    gl.uniform1f(u.uPointPx, Math.max(1.45, ((f.size || 1.6) * this.h) / 900));
     gl.uniform1f(u.uDof, f.dof === undefined ? 0.45 : f.dof);
     gl.uniform1f(u.uFocus, f.focus || f.dist || 3.6);
     gl.uniform1f(u.uGain, 1 - trail);
@@ -351,13 +352,16 @@
     gl.drawArrays(gl.POINTS, 0, Math.max(1, Math.min(this.count, Math.round(f.count || this.count))));
 
     var i;
+    var bloom = f.bloom === undefined ? 0.18 : f.bloom;
     gl.disable(gl.BLEND);
-    this.quad(this.down, dst, this.mips[0]);
-    for (i = 1; i < this.mips.length; i++) this.quad(this.down, this.mips[i - 1], this.mips[i]);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
-    for (i = this.mips.length - 1; i > 0; i--) this.quad(this.up, this.mips[i], this.mips[i - 1], 0.85);
-    gl.disable(gl.BLEND);
+    if (bloom > 0.001) {
+      this.quad(this.down, dst, this.mips[0]);
+      for (i = 1; i < this.mips.length; i++) this.quad(this.down, this.mips[i - 1], this.mips[i]);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      for (i = this.mips.length - 1; i > 0; i--) this.quad(this.up, this.mips[i], this.mips[i - 1], 0.85);
+      gl.disable(gl.BLEND);
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.w, this.h);
@@ -368,7 +372,7 @@
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.mips[0].tex);
     gl.uniform1i(this.comp.u.uBloomTex, 1);
-    gl.uniform1f(this.comp.u.uBloom, f.bloom === undefined ? 0.18 : f.bloom);
+    gl.uniform1f(this.comp.u.uBloom, bloom);
     gl.uniform1f(this.comp.u.uExposure, f.exposure || 1.25);
     gl.bindVertexArray(this.empty);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

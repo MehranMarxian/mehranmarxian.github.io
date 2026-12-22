@@ -43,7 +43,6 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#000000" />
-    <link rel="preload" as="image" href="Images/VOID/making-of/swarm-hero.webp" fetchpriority="high" />
     <link rel="preload" as="image" href="Images/VOID/making-of/swarm-portrait.webp" />
 
     <script type="application/ld+json">
@@ -163,9 +162,11 @@
       #swarm,
       #overlay {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
         width: 100%;
-        height: 100%;
+        height: 100vh;
+        height: 100lvh;
         pointer-events: none;
       }
 
@@ -185,7 +186,12 @@
 
       .orbs-labels {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100lvh;
+        overflow: hidden;
         z-index: 1;
         opacity: 0;
         pointer-events: none;
@@ -270,15 +276,6 @@
       .no-js .still,
       .no-gl .still {
         display: block;
-      }
-
-      .scene:first-child .still {
-        display: block;
-        transition: opacity 1.4s var(--ease);
-      }
-
-      .gl-ready .scene:first-child .still {
-        opacity: 0;
       }
 
       .cap {
@@ -731,6 +728,39 @@
         line-height: 1.7;
       }
 
+      .sheet .vm-svg {
+        margin: 0 0 30px;
+        background: none;
+      }
+
+      .vm-svg text { fill: var(--ink); font-family: inherit; }
+      .vm-svg .m { fill: var(--mute); }
+      .vm-svg .d { fill: rgba(241, 240, 236, 0.5); }
+      .vm-svg .e { fill: var(--ember); }
+      .vm-svg .c { letter-spacing: 0.16em; text-transform: uppercase; }
+      .vm-svg .h,
+      .vm-svg .hs,
+      .vm-svg .he { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+      .vm-svg .h { stroke: rgba(241, 240, 236, 0.32); }
+      .vm-svg .hs { stroke: rgba(241, 240, 236, 0.7); }
+      .vm-svg .he { stroke: var(--ember); }
+      .vm-svg .dash { stroke-dasharray: 3 4; }
+      .vm-svg .fill { fill: rgba(241, 240, 236, 0.05); }
+
+      .toc {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .toc li { border-top: 1px solid var(--hair); }
+
+      .sheet .toc a {
+        display: block;
+        padding: 13px 0;
+        text-decoration: none;
+      }
+
       /* ------------------------------------------------------- the after -- */
       .after {
         position: relative;
@@ -864,9 +894,83 @@
         }
       }
 
+      /* a phone held sideways: everything has to fit in a few hundred pixels */
+      @media (max-height: 520px) and (min-aspect-ratio: 17/20) {
+        .cap {
+          width: min(680px, 54vw);
+          padding-bottom: 16px;
+        }
+
+        .cap h1 {
+          font-size: 17vh;
+        }
+
+        .cap h2 {
+          font-size: clamp(1.4rem, 7vh, 2rem);
+        }
+
+        .cap .lede {
+          margin-top: 10px;
+          font-size: 1rem;
+        }
+
+        .cap .meta {
+          font-size: 0.8rem;
+        }
+
+        .cap .sub {
+          margin-top: 8px;
+          font-size: 0.9rem;
+          line-height: 1.45;
+        }
+
+        .cap .readout {
+          margin-bottom: 4px;
+        }
+
+        .more {
+          margin-top: 8px;
+        }
+
+        .toggles {
+          margin-top: 6px;
+          gap: 0 18px;
+        }
+
+        .toggles button {
+          min-height: 32px;
+          font-size: 0.92rem;
+        }
+
+        .matrix-block {
+          margin-top: 8px;
+        }
+
+        .matrix {
+          grid-template-columns: 10px repeat(3, 30px);
+          gap: 6px;
+        }
+
+        .matrix button {
+          width: 30px;
+          height: 30px;
+        }
+
+        .matrix button[data-sign="-"]::after {
+          right: 8px;
+          left: 8px;
+        }
+
+        .legend,
+        #s-species .sub,
+        .rail,
+        .orbs-labels b.row {
+          display: none;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        #swarm,
-        .scene:first-child .still {
+        #swarm {
           transition: none;
         }
 
@@ -985,15 +1089,37 @@
         <!-- 1 -->
         <section class="scene" id="s-hero" data-scene="hero">
           <div class="pin">
-            <img class="still" src="Images/VOID/making-of/swarm-hero.webp" alt="A face made of hundreds of thousands of points of light on black" width="1440" height="900" fetchpriority="high" />
+            <img class="still" src="Images/VOID/making-of/swarm-hero.webp" alt="A face made of hundreds of thousands of points of light on black" width="1440" height="900" loading="lazy" />
             <div class="cap">
               <h1>Making<br />VOID</h1>
               <p class="lede">A photograph, held by a crowd.</p>
               <p class="meta">
-                <time datetime="2026-12-18">18 December 2026</time> · Mehran Ahmadi · a few minutes to look, fifteen to read
+                <time datetime="2026-12-18">18 December 2026</time> · Mehran Ahmadi · 13 min read, or just scroll
               </p>
+              <button class="more" type="button" data-open="d-contents">Contents</button>
             </div>
           </div>
+          <dialog class="sheet" id="d-contents" aria-labelledby="t-contents">
+            <form class="sheet-close" method="dialog"><button>Close ×</button></form>
+            <div class="sheet-body">
+              <h3 id="t-contents">Contents</h3>
+              <ol class="toc">
+                <li><a href="#s-crowd">A face is a crowd</a></li>
+                <li><a href="#s-forget">Forgetting</a></li>
+                <li><a href="#s-remember">Remembering</a></li>
+                <li><a href="#s-particle">One particle</a></li>
+                <li><a href="#s-fire">A wall of fire</a></li>
+                <li><a href="#s-flock">A flock</a></li>
+                <li><a href="#s-species">Three species</a></li>
+                <li><a href="#s-grid">The grid</a></li>
+                <li><a href="#s-body">A moving body</a></li>
+                <li><a href="#s-hood">No server</a></li>
+                <li><a href="#s-pocket">In your hand</a></li>
+                <li><a href="#s-weather">Return</a></li>
+                <li><a href="#try-it">Try VOID</a></li>
+              </ol>
+            </div>
+          </dialog>
         </section>
 
         <!-- 2 -->
@@ -1033,6 +1159,13 @@
                 stop.
               </p>
               <p><a href="https://mehran-ahmadi.com/Particle-Memory-VOID/">Enter the piece</a>.</p>
+              <h4>Twenty-two looks</h4>
+              <p>
+                A look is a whole state of the instrument: memory, life, field, light, colour and
+                camera. Moon Dust is the signature, a silver constellation that ripples under your
+                hand and always comes home. Each look says one quiet line. Sketch says:
+                <em>"What we keep of a face is not its light. It is the lines."</em>
+              </p>
             </div>
           </dialog>
         </section>
@@ -1076,6 +1209,41 @@
                 while it remembers, all of them steadily regain it. So the face comes apart in
                 some places first.
               </p>
+              <svg class="vm-svg" viewBox="-30 0 500 450" role="img" aria-labelledby="svg-states-t svg-states-d">
+              <title id="svg-states-t">The five memory states</title>
+              <desc id="svg-states-d">A cycle of five states. Reconstruct, blend 0.05: the memory returns. Alive, blend 0.5: memory and life coexist. Drift, blend 0.78: the memory weakens. Void, blend 1: almost forgotten. Remember, blend 0.12: the organism finds its way back, then the cycle repeats. Two gestures cut across it: Let go jumps to Void, and Remember on a phone calls Reconstruct.</desc>
+              <circle cx="220" cy="222" r="140" class="h" />
+              <path d="M220 82 a140 140 0 0 1 133 97" class="he" />
+              <path d="M349 168 l4 11 l6 -10" class="he" />
+              <g>
+              <circle cx="220" cy="82" r="9" fill="#000" class="hs" /><circle cx="220" cy="82" r="8.5" fill="#f1f0ec" opacity="0.95" />
+              <circle cx="353" cy="179" r="9" fill="#000" class="hs" /><circle cx="353" cy="179" r="5" fill="#f1f0ec" opacity="0.6" />
+              <circle cx="302" cy="335" r="9" fill="#000" class="hs" /><circle cx="302" cy="335" r="2.6" fill="#f1f0ec" opacity="0.5" />
+              <circle cx="138" cy="335" r="9" fill="#000" class="hs" />
+              <circle cx="87" cy="179" r="9" fill="#000" class="hs" /><circle cx="87" cy="179" r="7.5" fill="#f1f0ec" opacity="0.85" />
+              </g>
+              <g font-size="12">
+              <text x="220" y="40" text-anchor="middle" class="c">Reconstruct</text>
+              <text x="220" y="58" text-anchor="middle" class="m" font-size="10">blend .05 · strength 8</text>
+              <text x="372" y="175" class="c">Alive</text>
+              <text x="372" y="192" class="m" font-size="10">.5 · 2.2</text>
+              <text x="318" y="366" class="c">Drift</text>
+              <text x="318" y="383" class="m" font-size="10">.78 · 0.5, decaying</text>
+              <text x="122" y="366" text-anchor="end" class="c">Void</text>
+              <text x="122" y="383" text-anchor="end" class="m" font-size="10">1 · 0</text>
+              <text x="68" y="175" text-anchor="end" class="c">Remember</text>
+              <text x="68" y="192" text-anchor="end" class="m" font-size="10">.12 · 5.5</text>
+              </g>
+              <g font-size="10" text-anchor="middle">
+              <text x="220" y="212" class="m c">blend</text>
+              <text x="220" y="236" font-size="22">memory ⇄ life</text>
+              <text x="220" y="256" class="m c">0 → 1</text>
+              </g>
+              <path d="M138 420 V350" class="he dash" /><path d="M134 356 l4 -7 l4 7" class="he" />
+              <text x="130" y="436" text-anchor="end" font-size="10" class="c e">Let go</text>
+              <path d="M220 420 V98" class="he dash" opacity="0.6" /><path d="M216 104 l4 -7 l4 7" class="he" />
+              <text x="228" y="436" text-anchor="start" font-size="10" class="c e">Remember (phone)</text>
+              </svg>
               <dl>
                 <div><dt>Reconstruct</dt><dd>Blend 0.05, strength 8. The memory returns to the source.</dd></div>
                 <div><dt>Alive</dt><dd>Blend 0.5, strength 2.2. Memory and life coexist.</dd></div>
@@ -1142,6 +1310,41 @@
                 VOID's density menu runs from 4,000 to 50,000 particles. The swarm on this
                 page is a sketch and draws up to 220,000.
               </p>
+              <h4>From source to targets</h4>
+              <svg class="vm-svg" viewBox="0 0 420 470" role="img" aria-labelledby="svg-pipe-t svg-pipe-d">
+              <title id="svg-pipe-t">From a source to targets</title>
+              <desc id="svg-pipe-d">Six stages from top to bottom. Source: a photo, 3D model, point cloud, Gaussian splat or 4D clip. Read: pixels, triangles or points. Weigh: light and edges, or contours. Sample: one seeded sequence, so more particles add to the memory. Targets: x, y, z and species, written once per frame. Engines: CPU, WebGL2 and WebGPU upload the same array.</desc>
+              <g font-size="12">
+              <rect x="0" y="0" width="420" height="58" class="h" />
+              <text x="18" y="24" class="c">Source</text>
+              <text x="18" y="44" class="m" font-size="11">photo · 3D model · point cloud · splat · 4D clip</text>
+              <path d="M210 58v20" class="h" /><path d="M206 72l4 6l4 -6" class="h" />
+              <rect x="0" y="78" width="420" height="58" class="h" />
+              <text x="18" y="102" class="c">Read</text>
+              <text x="18" y="122" class="m" font-size="11">pixels · triangles by area · points</text>
+              <path d="M210 136v20" class="h" /><path d="M206 150l4 6l4 -6" class="h" />
+              <rect x="0" y="156" width="420" height="58" class="h" />
+              <text x="18" y="180" class="c">Weigh</text>
+              <text x="18" y="200" class="m" font-size="11">TONE: light + Sobel edges · LINE: Canny contours</text>
+              <path d="M210 214v20" class="h" /><path d="M206 228l4 6l4 -6" class="h" />
+              <rect x="0" y="234" width="420" height="58" class="he" />
+              <text x="18" y="258" class="c e">Sample</text>
+              <text x="18" y="278" class="m" font-size="11">stratified, seeded: more particles, same memory</text>
+              <path d="M210 292v20" class="h" /><path d="M206 306l4 6l4 -6" class="h" />
+              <rect x="0" y="312" width="420" height="58" class="h" />
+              <text x="18" y="336" class="c">Targets</text>
+              <text x="18" y="356" class="m" font-size="11">x · y · z · species, written once per frame on the CPU</text>
+              <path d="M210 370v20" class="h" /><path d="M206 384l4 6l4 -6" class="h" />
+              <rect x="0" y="390" width="128" height="58" class="h" />
+              <rect x="146" y="390" width="128" height="58" class="h" />
+              <rect x="292" y="390" width="128" height="58" class="h" />
+              <text x="64" y="424" text-anchor="middle" class="c">CPU</text>
+              <text x="210" y="424" text-anchor="middle" class="c">WebGL2</text>
+              <text x="356" y="424" text-anchor="middle" class="c">WebGPU</text>
+              </g>
+              <text x="210" y="468" font-size="10" text-anchor="middle" class="m c">the same array, uploaded by each</text>
+              </svg>
+              <p>Measured in the running app, the three engines receive identical targets: a difference of zero.</p>
             </div>
           </dialog>
         </section>
@@ -1169,6 +1372,30 @@
                 group; an inner state (phase, rhythm, stress, asleep); and the target, with its
                 species. Sixteen floats, 64 bytes. Fifty thousand of them fit in 3.2 MB.
               </p>
+              <svg class="vm-svg" viewBox="-56 0 532 380" role="img" aria-labelledby="svg-loop-t svg-loop-d">
+              <title id="svg-loop-t">The particle loop</title>
+              <desc id="svg-loop-d">A cycle of four steps around a circle: find neighbours, sum forces, integrate, draw. In the middle: one sixtieth of a second, every particle, every frame.</desc>
+              <circle cx="210" cy="190" r="128" class="h" />
+              <path d="M262 74 a128 128 0 0 1 64 64" class="he" />
+              <path d="M320 248 l6 -10 l4 11" class="he" />
+              <circle cx="210" cy="62" r="5" fill="#f1f0ec" />
+              <circle cx="338" cy="190" r="5" fill="#f1f0ec" />
+              <circle cx="210" cy="318" r="5" fill="#f1f0ec" />
+              <circle cx="82" cy="190" r="5" fill="#f1f0ec" />
+              <g font-size="12" text-anchor="middle">
+              <text x="210" y="32" class="c">1 Neighbours</text>
+              <text x="210" y="48" class="m" font-size="11">who is near?</text>
+              <text x="350" y="186" class="c" text-anchor="start">2 Forces</text>
+              <text x="350" y="202" class="m" font-size="11" text-anchor="start">memory, life, void</text>
+              <text x="210" y="344" class="c">3 Integrate</text>
+              <text x="210" y="360" class="m" font-size="11">v += a·dt, p += v·dt</text>
+              <text x="70" y="186" class="c" text-anchor="end">4 Draw</text>
+              <text x="70" y="202" class="m" font-size="11" text-anchor="end">light the frame</text>
+              <text x="210" y="190" font-size="34">1/60 s</text>
+              <text x="210" y="214" class="m c" font-size="10">every particle</text>
+              <text x="210" y="229" class="m c" font-size="10">every frame</text>
+              </g>
+              </svg>
               <h4>The loop</h4>
               <pre>every frame:
   for each particle p:
@@ -1410,8 +1637,11 @@
               <p>
                 A small Python baker makes a still <em>time sculpture</em> from a moving body:
                 sheared, echoed, strobed, a slit or one point's path as a line of light, after
-                Marey and Boccioni. A video path masks the subject with rembg or SAM, estimates
-                depth with Depth Anything V2 and lifts each frame into points.
+                Marey and Boccioni. It takes a synthetic body, per-frame clouds from a depth
+                capture, or a rigged character. A video path masks the subject with rembg or SAM,
+                estimates depth with Depth Anything V2 and lifts each frame into points; that
+                depth is relative, so bodies come out with plausible relief rather than measured
+                shape.
               </p>
               <p>
                 The figure on this page is drawn in code, not VOID's walker. The same ground,
@@ -1445,15 +1675,57 @@
               <h4>Three engines, one force model</h4>
               <dl>
                 <div><dt>CPU</dt><dd>Plain TypeScript over flat typed arrays. The reference, real time up to 4,000.</dd></div>
-                <div><dt>WebGL2</dt><dd>The default. The CPU rebuilds the grid, the GPU evaluates forces. 60 fps up to 32k, about 50 at 50k.</dd></div>
+                <div><dt>WebGL2</dt><dd>The default. The CPU rebuilds the grid, the GPU evaluates forces, and the renderer reads the simulation's own textures. 60 fps up to 32k, about 50 at 50k.</dd></div>
                 <div><dt>WebGPU</dt><dd>Raw WGSL, opt-in and loaded lazily; falls back once if the device is lost.</dd></div>
               </dl>
+              <svg class="vm-svg" viewBox="0 0 440 470" role="img" aria-labelledby="svg-eng-t svg-eng-d">
+              <title id="svg-eng-t">Which engine runs</title>
+              <desc id="svg-eng-d">The piece loads. If WebGPU was asked for, the WebGPU engine runs, up to a million particles, falling back to WebGL2 if the device is lost. Otherwise, on a touch device at 4,000 particles or fewer, the CPU engine runs. Otherwise, if WebGL2 is available, the WebGL2 engine runs, up to 50,000 particles; if not, the CPU engine. The code that loads first must stay under 230 kilobytes, gzipped.</desc>
+              <g font-size="12">
+              <rect x="0" y="0" width="170" height="40" class="hs" />
+              <text x="85" y="25" text-anchor="middle" class="c">The piece loads</text>
+              <path d="M85 40v22" class="h" />
+              <path d="M85 62 l70 32 l-70 32 l-70 -32z" class="h" />
+              <text x="85" y="91" text-anchor="middle" font-size="11">WebGPU</text>
+              <text x="85" y="106" text-anchor="middle" font-size="11">asked for?</text>
+              <path d="M155 94h75" class="h" /><text x="192" y="88" text-anchor="middle" class="m" font-size="10">yes</text>
+              <rect x="230" y="68" width="210" height="54" class="he" />
+              <text x="246" y="90" class="c e">WebGPU</text>
+              <text x="246" y="108" class="m" font-size="10">raw WGSL · lazy · up to 1M</text>
+              <path d="M335 122v26h-180" class="h dash" />
+              <text x="250" y="142" class="m" font-size="10">device lost: fall back once</text>
+              <path d="M85 126v28" class="h" /><text x="94" y="144" class="m" font-size="10">no</text>
+              <path d="M85 154 l70 32 l-70 32 l-70 -32z" class="h" />
+              <text x="85" y="183" text-anchor="middle" font-size="11">touch, and</text>
+              <text x="85" y="198" text-anchor="middle" font-size="11">≤ 4,000?</text>
+              <path d="M155 186h75" class="h" /><text x="192" y="180" text-anchor="middle" class="m" font-size="10">yes</text>
+              <rect x="230" y="160" width="210" height="54" class="h" />
+              <text x="246" y="182" class="c">CPU</text>
+              <text x="246" y="200" class="m" font-size="10">TypeScript · the reference · 4k</text>
+              <path d="M85 218v28" class="h" /><text x="94" y="236" class="m" font-size="10">no</text>
+              <path d="M85 246 l70 32 l-70 32 l-70 -32z" class="h" />
+              <text x="85" y="282" text-anchor="middle" font-size="11">WebGL2?</text>
+              <path d="M155 278h75" class="h" /><text x="192" y="272" text-anchor="middle" class="m" font-size="10">yes</text>
+              <rect x="230" y="252" width="210" height="54" class="hs" />
+              <text x="246" y="274" class="c">WebGL2 · default</text>
+              <text x="246" y="292" class="m" font-size="10">three.js · GPU forces · 50k</text>
+              <path d="M85 310v28" class="h" /><text x="94" y="328" class="m" font-size="10">no</text>
+              <rect x="0" y="338" width="170" height="40" class="h" />
+              <text x="85" y="363" text-anchor="middle" class="c">CPU</text>
+              </g>
+              <text x="0" y="420" font-size="10" class="m c">Eager JavaScript, gzipped</text>
+              <rect x="0" y="430" width="440" height="10" class="h" />
+              <path d="M440 426v18" class="he" />
+              <text x="440" y="462" font-size="10" text-anchor="end" class="e c">budget 230 kB</text>
+              <text x="0" y="462" font-size="10" class="m">the build fails above it</text>
+              </svg>
               <p>
                 Targets are written once per frame on the CPU and uploaded by whichever engine
-                runs, so all three chase exactly the same memory. Why raw WGSL? On a desktop GPU,
-                half a million particles cost 0.44 ms a frame raw and 0.57 ms through three.js,
-                but raw added 2.6 kB to the download and three.js's path added 146 kB. The build
-                fails if the first-load JavaScript passes 230 kB gzipped.
+                runs, so all three chase exactly the same memory. Why raw WGSL? In a
+                spring-and-draw test without neighbour forces, on a desktop GPU, half a million
+                particles cost 0.44 ms a frame raw and 0.57 ms through three.js, but raw added 2.6 kB to the download and three.js's path added 146 kB. The build
+                fails if the first-load JavaScript passes 230 kB gzipped. With neighbour forces on
+                the graphics card, a full step costs about 6 ms at 50,000 and 19 ms at 500,000.
               </p>
               <h4>Light</h4>
               <p>
@@ -1469,13 +1741,83 @@
                 a twelfth of a second. CUTOUT, a GrabCut-style cut written in house instead of
                 shipping OpenCV, forgets the background of a photograph.
               </p>
+              <svg class="vm-svg" viewBox="0 0 440 340" role="img" aria-labelledby="svg-priv-t svg-priv-d">
+              <title id="svg-priv-t">The privacy contract</title>
+              <desc id="svg-priv-d">Everything happens inside your browser. The camera, when you turn it on, is read at 96 by 72 pixels in grey; a mask or a motion field is derived and the frame is dropped. The microphone becomes sound bands with WebAudio. Your last source is kept in IndexedDB, up to 64 megabytes. Nothing is sent to a server.</desc>
+              <rect x="0" y="20" width="350" height="320" rx="2" class="h dash" />
+              <text x="16" y="12" font-size="10" class="c m">Your browser</text>
+              <g font-size="11">
+              <rect x="18" y="44" width="92" height="40" class="h" />
+              <text x="64" y="68" text-anchor="middle" class="c">Camera</text>
+              <path d="M110 64h22" class="h" />
+              <rect x="132" y="44" width="92" height="40" class="h" />
+              <text x="178" y="62" text-anchor="middle">96 × 72</text>
+              <text x="178" y="76" text-anchor="middle" class="m" font-size="10">grey</text>
+              <path d="M224 64h22" class="h" />
+              <rect x="246" y="44" width="88" height="40" class="hs" />
+              <text x="290" y="62" text-anchor="middle">mask,</text>
+              <text x="290" y="76" text-anchor="middle">motion</text>
+              <path d="M178 84v24" class="h dash" />
+              <text x="178" y="126" text-anchor="middle" class="e" font-size="10">frame dropped ×</text>
+              <rect x="18" y="152" width="92" height="40" class="h" />
+              <text x="64" y="176" text-anchor="middle" class="c">Mic</text>
+              <path d="M110 172h22" class="h" />
+              <rect x="132" y="152" width="202" height="40" class="hs" />
+              <text x="233" y="176" text-anchor="middle">WebAudio: bass · level · treble</text>
+              <rect x="18" y="214" width="316" height="40" class="h" />
+              <text x="34" y="238">IndexedDB: your last source</text>
+              <text x="318" y="238" text-anchor="end" class="m" font-size="10">≤ 64 MB</text>
+              <rect x="18" y="276" width="316" height="44" class="he fill" />
+              <text x="176" y="303" text-anchor="middle" class="c">The swarm</text>
+              </g>
+              <path d="M350 180h44" class="h dash" />
+              <path d="M384 172l16 16M400 172l-16 16" class="he" />
+              <text x="392" y="214" text-anchor="middle" font-size="10" class="c m">server</text>
+              <text x="392" y="230" text-anchor="middle" font-size="10" class="m">none</text>
+              </svg>
+              <h4>A hand, a body, a room</h4>
+              <p>
+                <strong>Touch:</strong> move the pointer and the swarm leans after it, pulled or
+                pushed, and the touch fades when your hand rests. <strong>Presence:</strong> the
+                swarm takes the silhouette of whoever stands at the camera and lets them go when
+                they leave. It learns the empty room first, learns how much each pixel flickers,
+                takes out a change in the whole room's light, and counts only the main bodies.
+                <strong>Wind:</strong> 8×8 block matching between frames pushes the swarm the way
+                you move. <em>"It can only remember you when you stand still."</em>
+              </p>
+              <p>
+                CUTOUT gives subject and background each a colour model and decides every pixel
+                with an exact minimum graph cut, in about half a second; with no clear subject it
+                says so. Canny edges, the distance transform, k-means and block matching are
+                VOID's own small versions of classic operations; no OpenCV code or binary ships.
+              </p>
+              <h4>Evolution and Discovery</h4>
+              <p>
+                Press <strong>E</strong> and VOID breeds interaction matrices: each candidate gets
+                a trial, and fitness rewards converging on the memory <em>and</em> staying alive.
+                Hue and shape ride along as genes. <strong>Discovery</strong> runs a wider search
+                for new looks in a Web Worker, resting about 40% of the time, and keeps the best
+                four.
+              </p>
               <h4>Sound, film, the room</h4>
               <p>
-                VOID listens to a mic or a shared tab and can synthesise its own ambience. FILM
-                records MP4, 9:16 or as seen, including one full cycle of letting go and coming
-                back. Exhibition plays a programme of looks, the Windows screensaver wraps the
-                same web app, and <strong>Studio Link</strong> passes OSC both ways so
-                TouchDesigner, Ableton or Resolume can play it.
+                <strong>Sound:</strong> VOID listens to a mic or a shared tab; bass swells the
+                particles, loudness lifts the glow, the high end opens the exposure. It can also
+                synthesise its own hum, whisper and shimmer with no audio files.
+              </p>
+              <p>
+                <strong>Film:</strong> tap to start and stop; 9:16 follows the light so a face off
+                centre stays in frame; ONE CYCLE films the memory letting go and coming back. MP4
+                where the browser records it, made in the browser, sent nowhere.
+              </p>
+              <p>
+                <strong>The room:</strong> Exhibition plays a programme of looks with their
+                statements. The Windows screensaver is the same web app in one
+                <code>VOID.scr</code>, remembering pictures or clips dropped into
+                <code>Documents\VOID\Sources</code>, and replaying your pointer's path as a ghost
+                hand. <strong>Studio Link</strong> passes OSC both ways over a WebSocket, so
+                TouchDesigner, Ableton or Resolume can play any slider, and VOID sends its state
+                back twenty times a second. Sliders also listen to sound bands or MIDI.
               </p>
             </div>
           </dialog>
@@ -1508,7 +1850,9 @@
                 The first visit on a phone opens on a face at 12,000 particles with one line of
                 help: hold a finger on the piece. One finger orbits, two pinch and pan, and a
                 touch-and-hold is the touch itself. REMEMBER and LET GO sit above the bottom
-                bar in words; CAPTURE and FILM hand the moment to the share sheet.
+                bar in words; CAPTURE and FILM hand the moment to the share sheet. A finger held
+                still is read from the clock every frame, and the guide is the keyboard: every key
+                chip in it can be tapped.
               </p>
               <p>
                 At 4,000 particles or fewer, a touch device uses the CPU engine, because at low
@@ -1534,7 +1878,7 @@
         </section>
       </article>
 
-      <div class="after">
+      <div class="after" id="try-it">
         <h2>It runs in your browser.</h2>
         <div class="embed void-card" data-void-demo="https://mehran-ahmadi.com/Particle-Memory-VOID/app/?demo=1">
           <img src="https://mehran-ahmadi.com/Particle-Memory-VOID/app/samples/demo-cloud.jpg" alt="A portrait reconstructing itself from living particles" width="1600" height="900" loading="lazy" />
@@ -1695,6 +2039,19 @@
               if (poster) video.setAttribute("poster", poster);
               if (!reduce && window.siteVideo) window.siteVideo.play(video);
             });
+          });
+        });
+        document.querySelectorAll(".toc a").forEach(function (link) {
+          link.addEventListener("click", function (e) {
+            var target = document.querySelector(link.getAttribute("href"));
+            e.preventDefault();
+            link.closest("dialog").close();
+            setTimeout(function () {
+              history.replaceState(null, "", link.getAttribute("href"));
+              target.scrollIntoView();
+              target.setAttribute("tabindex", "-1");
+              target.focus({ preventScroll: true });
+            }, 30);
           });
         });
         document.querySelectorAll("dialog.sheet").forEach(function (sheet) {
