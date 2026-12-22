@@ -69,7 +69,8 @@ index.html            homepage (styles in its own <style>, prefixed .rs-)
 css/site.css          shared tokens, nav, footer, components, --site-version
 js/site-nav.js        mobile menu + hide-on-scroll nav
 js/void-demo.js       lazy VOID iframe
-js/void-making-of.js  live canvas figures for void-making-of.html (no dependencies)
+js/void-swarm.js      WebGL2 particle renderer and shapes for void-making-of.html (no dependencies)
+js/void-making-of.js  scroll scenes, small simulations and controls for void-making-of.html
 js/v4d-embed.js       click-to-load V4D viewer iframe (making-of post)
 js/inline-video.js    looping videos: siteVideo.play/pause, iOS autoplay fallback
 Images/<Series>/      artwork; Images/og/ = 1200x630 social cards

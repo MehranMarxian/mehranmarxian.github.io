@@ -2,6 +2,7 @@
 
 One line per merged PR, newest first.
 
+- 2026-12-22 · v26.91 Redesign "Making VOID" as one scroll-driven swarm: a WebGL2 particle renderer (`js/void-swarm.js`) morphs between a portrait, dust, a ring of fire, a flock, three species, a walking body and a phone, with captions only and the detail tucked into "read" drawers; stills stand in without WebGL2 or JavaScript.
 - 2026-12-22 · v26.90 Journal: the "Making VOID" card now plays the vertical VOID film in place of its three-photo slideshow.
 - 2026-12-18 · v26.89 Release: the Making V4D and Making VOID Journal posts, V4D v0.6.3 at `/v4d/`, the Moondust Always On section and the Window Drift link fix, released together.
 - 2026-12-18 · v26.84 Moondust page: an Always On section (Moondust as a self-playing desktop wallpaper, in testing) with a real frame and four steps.

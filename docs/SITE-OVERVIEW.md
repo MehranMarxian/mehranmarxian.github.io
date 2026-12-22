@@ -35,7 +35,7 @@ software.html              OpenLayer, VOID, Moondust, V4D, Window-Drift
 v4d/                       V4D viewer: built copy of the private V4D app, not hand-written
 v4d-next/                  preview build of the V4D viewer (noindex, unlinked), for checking a version before it replaces v4d/
 v4d-virtual-fourth-dimension.html   V4D story, listed in the Journal
-void-making-of.html        "Making VOID", long-form technical making-of of VOID (live figures, SVG diagrams), in the Journal
+void-making-of.html        "Making VOID": one scroll-driven particle swarm with captions, detail in <dialog> drawers, in the Journal
 v4d-making-of.html         "Making V4D": long technical Journal post (inline SVG figures, page-scoped .mk- styles, generated from a template outside the repo, so edit the HTML directly from now on)
 Moondust.html              Moondust product page (wishlist = mailto link)
 PStoComfy2026.html         OpenLayer article
@@ -49,7 +49,9 @@ projects.html              Old URL; redirects to archive/projects.html (broken, 
 css/site.css               THE stylesheet: tokens, nav, footer, shared components, site version
 js/site-nav.js             Mobile menu + hide-on-scroll nav (every live page)
 js/void-demo.js            Mounts the VOID iframe only while on screen
-js/void-making-of.js       The live canvas figures of void-making-of.html (hero swarm, emitter, boids, particle life, grid, sampling); vanilla, on-screen only, reduced-motion stills
+js/void-swarm.js           WebGL2 particle renderer and shape builders for void-making-of.html; vanilla, no dependencies
+js/void-making-of.js       The scenes of void-making-of.html: scroll morphs, flock/species/fire/walker simulations, controls; reduced-motion stills.
+                           Replace Images/VOID/making-of/swarm-portrait.webp to change the face; swarm-*.webp are the no-WebGL stills
 js/v4d-embed.js            Click-to-load V4D viewer iframe (never auto-loads; needs WebGPU) for v4d-making-of.html
 js/inline-video.js         siteVideo.play/pause for looping muted videos; poster + first-tap start when autoplay is refused (iOS Low Power Mode)
 js/gallery-lightbox.js, js/documentary-filmstrip.js, js/blog-preview.js   Per-page helpers
